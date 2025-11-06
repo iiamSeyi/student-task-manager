@@ -23,14 +23,16 @@ There are two ways to clone this project depending on what tools you have instal
 2. Navigate to the folder where you want to clone the repository.
 3. Run the following command:
    ```bash
-   git clone https://github.com/your-team-name/COSC412_Project.git
+   git clone https://github.com/CODE_J/COSC412_Project.git
 
 ### 2. Install Required Software
 
 Before running or testing the project, make sure you have the following installed on your computer:
-1. **Node.js** because it runs and manages **JavaScript** packages
+1. **Node.js** because it runs and manages **JavaScript** packages.Download this from here https://nodejs.org/en/download
 2. **Git** this is for version control or clone the repository or to push project updates
-3. **IntelliJIDEA** or **VSCode** to edit the code or the view the project
+3. **IntelliJIDEA** or **VSCode** to edit the code or the view the project. Download these from using the links provided:
+IntelliJIDEA - https://www.jetbrains.com/idea/download/?section=windows
+VSCode - https://code.visualstudio.com/download
 4. **MangoDB Atlas** this is the cloud database for storing user and task data.
 
 ### 3. Setup the Project 
