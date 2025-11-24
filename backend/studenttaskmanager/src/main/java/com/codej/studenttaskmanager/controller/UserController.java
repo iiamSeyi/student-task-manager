@@ -12,8 +12,8 @@ import com.codej.studenttaskmanager.repository.UserRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 
 @RestController
-@RequestMapping("/api/test")
-public class TestController {
+@RequestMapping("/api")
+public class UserController {
 
     @Autowired
     private UserRepository userRepository;
