@@ -1,4 +1,4 @@
-export default function TaskCard({ task }) {
+export default function TaskCard({ task, onEdit }) {
   const priorityClass =
     task.priority === "High"
       ? "badge badgeHigh"
@@ -6,8 +6,31 @@ export default function TaskCard({ task }) {
       ? "badge badgeMedium"
       : "badge badgeLow";
 
+  const formatDate = (dateString) => {
+    if (!dateString) return null;
+    const date = new Date(dateString);
+    const today = new Date();
+    
+    if (date.toDateString() === today.toDateString()) {
+      return 'Today';
+    }
+    
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    if (date.toDateString() === tomorrow.toDateString()) {
+      return 'Tomorrow';
+    }
+    
+    const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    return daysOfWeek[date.getDay()];
+  };
+
   return (
-    <article className="taskCard">
+    <article 
+      className="taskCard" 
+      onClick={() => onEdit && onEdit(task._id)} 
+      style={{ cursor: onEdit ? 'pointer' : 'default' }}
+    >
       <div className="taskCardHeader">
         <div>
           <h3 className="taskCardTitle">{task.title}</h3>
@@ -25,7 +48,11 @@ export default function TaskCard({ task }) {
 
       <div className="taskCardFooter">
         <span className="taskCardDue">
-          Due {task.dueDate || <span className="badge badgePending">Pending date</span>}
+          {task.dueDate ? (
+            `Due ${formatDate(task.dueDate)}`
+          ) : (
+            <span>Due <span className="badge badgePending">Pending date</span></span>
+          )}
         </span>
         {task.hasReminder && <span className="taskCardBell">Reminder on</span>}
       </div>

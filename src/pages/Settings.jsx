@@ -1,111 +1,114 @@
-export default function Settings() {
-  const handleSubmit = (event) => {
-    event.preventDefault();
+import { useState } from "react";
+import Sidebar from "../components/Sidebar";
+
+export default function ImportPage() {
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [mappedItems, setMappedItems] = useState([
+    {
+      id: 1,
+      title: "Topic 3 quiz",
+      detectedDate: "Fri at 11 am",
+      course: ""
+    }
+  ]);
+
+  const handleFileChange = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setSelectedFile(file);
+    // Future: Parse file and extract tasks
+  };
+
+  const handleCourseChange = (itemId, course) => {
+    setMappedItems(items =>
+      items.map(item =>
+        item.id === itemId ? { ...item, course } : item
+      )
+    );
+  };
+
+  const handleAddTasks = () => {
+    // Future: Send mapped items to backend
+    alert('Import functionality will be connected to backend');
   };
 
   return (
     <div className="appRoot">
+      <Sidebar />
       <div className="mainContent">
+        <header className="topNav">
+          <div>
+            <div className="topNavTitle">Import</div>
+            <div className="topNavSubtitle">
+              Upload syllabus or calendar
+            </div>
+          </div>
+        </header>
+
         <main className="pageInner">
           <div className="card">
-            <h2 className="pageTitle">Settings</h2>
+            <h2 className="pageTitle">Import syllabus or calendar</h2>
             <p className="pageSubtitle">
-              Update profile, notification preferences, and availability for the
-              study planner
+              Bring course dates and deadlines into your task list
             </p>
 
-            <form onSubmit={handleSubmit}>
-              <h3 className="sectionTitle" style={{ marginTop: 8 }}>
-                Profile
-              </h3>
+            <label className="fieldLabel">
+              Upload syllabus file
+              <input
+                className="inputField"
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.csv,.ics"
+                onChange={handleFileChange}
+              />
+            </label>
 
-              <label className="fieldLabel">
-                Display name
-                <input className="inputField" type="text" defaultValue="Seyi" />
-              </label>
-
-              <label className="fieldLabel">
-                Email
-                <input
-                  className="inputField"
-                  type="email"
-                  defaultValue="you@school.edu"
-                />
-              </label>
-
-              <div className="formRow">
-                <div>
-                  <label className="fieldLabel">
-                    New password
-                    <input className="inputField" type="password" />
-                  </label>
-                </div>
-                <div>
-                  <label className="fieldLabel">
-                    Confirm password
-                    <input className="inputField" type="password" />
-                  </label>
-                </div>
-              </div>
-
-              <h3 className="sectionTitle" style={{ marginTop: 18 }}>
-                Notifications
-              </h3>
-              <label className="fieldLabel">
-                Reminder channel
-                <select className="selectField" defaultValue="Email">
-                  <option>Email</option>
-                  <option>App notification</option>
-                  <option>Text message</option>
-                </select>
-              </label>
-
-              <label className="fieldLabel">
-                Time zone
-                <select className="selectField" defaultValue="EST">
-                  <option value="EST">Eastern</option>
-                  <option value="CST">Central</option>
-                  <option value="PST">Pacific</option>
-                </select>
-              </label>
-
-              <h3 className="sectionTitle" style={{ marginTop: 18 }}>
-                Availability for AI schedule
-              </h3>
-              <p className="sectionHint">
-                The planner uses these time windows to place study blocks during
-                the week
+            {selectedFile && (
+              <p className="sectionHint" style={{ marginTop: 8 }}>
+                Selected: {selectedFile.name}
               </p>
+            )}
 
-              <div className="formRow">
-                <div>
+            <p className="sectionHint">
+              Supported formats include PDF, image, calendar file, and simple
+              CSV. When the backend is ready, the system will parse dates and
+              suggest tasks
+            </p>
+
+            <div className="sectionTitleRow">
+              <h3 className="sectionTitle">Example unmapped items</h3>
+              <span className="sectionHint">
+                Manual mapping for items the system cannot match
+              </span>
+            </div>
+
+            {mappedItems.map(item => (
+              <div key={item.id} className="card" style={{ padding: 14, marginBottom: 12 }}>
+                <div style={{ marginBottom: 10 }}>
+                  <div style={{ fontSize: 14, fontWeight: 500 }}>
+                    {item.title}
+                  </div>
+                  <div className="sectionHint">Date detected: {item.detectedDate}</div>
                   <label className="fieldLabel">
-                    Weekdays window
-                    <input
-                      className="inputField"
-                      type="text"
-                      placeholder="Example 6 pm to 10 pm"
-                    />
-                  </label>
-                </div>
-                <div>
-                  <label className="fieldLabel">
-                    Weekend window
-                    <input
-                      className="inputField"
-                      type="text"
-                      placeholder="Example 2 pm to 6 pm"
-                    />
+                    Course
+                    <select 
+                      className="selectField" 
+                      value={item.course}
+                      onChange={(e) => handleCourseChange(item.id, e.target.value)}
+                    >
+                      <option value="">Choose course</option>
+                      <option value="COSC 412">COSC 412</option>
+                      <option value="MATH 263">MATH 263</option>
+                    </select>
                   </label>
                 </div>
               </div>
+            ))}
 
-              <div style={{ marginTop: 20 }}>
-                <button type="submit" className="btnPrimary">
-                  Save settings
-                </button>
-              </div>
-            </form>
+            <div style={{ marginTop: 18 }}>
+              <button className="btnPrimary" onClick={handleAddTasks}>
+                Add tasks from import
+              </button>
+            </div>
           </div>
         </main>
       </div>

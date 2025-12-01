@@ -1,30 +1,105 @@
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import Sidebar from "../components/Sidebar";
+import { useTasks } from "../hooks/useTasks";
 
 export default function EditTask() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { getTaskById, updateTask, deleteTask } = useTasks();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    dueDate: '',
+    priority: 'Medium',
+    course: ''
+  });
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
+  useEffect(() => {
+    const task = getTaskById(id);
+    if (task) {
+      setFormData({
+        title: task.title || '',
+        description: task.description || '',
+        dueDate: task.dueDate ? task.dueDate.split('T')[0] : '',
+        priority: task.priority || 'Medium',
+        course: task.course || ''
+      });
+    }
+  }, [id, getTaskById]);
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    });
   };
 
-  const handleDelete = () => {
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError('');
+    setLoading(true);
+
+    try {
+      await updateTask(id, formData);
+      navigate('/dashboard');
+    } catch (err) {
+      setError('Failed to update task. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
     const confirmDelete = window.confirm(
-      "Are you sure you want to delete this task"
+      "Are you sure you want to delete this task?"
     );
     if (confirmDelete) {
-      // delete call later
+      setLoading(true);
+      try {
+        await deleteTask(id);
+        navigate('/dashboard');
+      } catch (err) {
+        setError('Failed to delete task. Please try again.');
+        setLoading(false);
+      }
     }
   };
 
   return (
     <div className="appRoot">
+      <Sidebar />
       <div className="mainContent">
+        <header className="topNav">
+          <div>
+            <div className="topNavTitle">Edit Task</div>
+            <div className="topNavSubtitle">
+              Update task details
+            </div>
+          </div>
+        </header>
+
         <main className="pageInner">
           <div className="card">
-            <h2 className="pageTitle">Edit task #{id}</h2>
+            <h2 className="pageTitle">Edit task</h2>
             <p className="pageSubtitle">
               Update details, adjust due date, or remove this task
             </p>
+
+            {error && (
+              <div style={{ 
+                color: '#ef4444', 
+                marginBottom: 12, 
+                fontSize: 14,
+                padding: '8px 12px',
+                background: '#fee2e2',
+                borderRadius: 6
+              }}>
+                {error}
+              </div>
+            )}
 
             <form onSubmit={handleSubmit}>
               <label className="fieldLabel">
@@ -32,8 +107,10 @@ export default function EditTask() {
                 <input
                   className="inputField"
                   type="text"
-                  defaultValue="Sample task title"
+                  name="title"
                   required
+                  value={formData.title}
+                  onChange={handleChange}
                 />
               </label>
 
@@ -41,7 +118,9 @@ export default function EditTask() {
                 Description
                 <textarea
                   className="textAreaField"
-                  defaultValue="Sample description of the task"
+                  name="description"
+                  value={formData.description}
+                  onChange={handleChange}
                 />
               </label>
 
@@ -49,13 +128,24 @@ export default function EditTask() {
                 <div>
                   <label className="fieldLabel">
                     Due date
-                    <input className="inputField" type="date" />
+                    <input 
+                      className="inputField" 
+                      type="date" 
+                      name="dueDate"
+                      value={formData.dueDate}
+                      onChange={handleChange}
+                    />
                   </label>
                 </div>
                 <div>
                   <label className="fieldLabel">
                     Priority
-                    <select className="selectField" defaultValue="High">
+                    <select 
+                      className="selectField" 
+                      name="priority"
+                      value={formData.priority}
+                      onChange={handleChange}
+                    >
                       <option>High</option>
                       <option>Medium</option>
                       <option>Low</option>
@@ -64,19 +154,35 @@ export default function EditTask() {
                 </div>
               </div>
 
+              <label className="fieldLabel">
+                Course
+                <select 
+                  className="selectField" 
+                  name="course"
+                  value={formData.course}
+                  onChange={handleChange}
+                >
+                  <option value="">No course</option>
+                  <option value="COSC 412">COSC 412</option>
+                  <option value="COSC 350">COSC 350</option>
+                  <option value="MATH 263">MATH 263</option>
+                </select>
+              </label>
+
               <p className="sectionHint" style={{ marginTop: 8 }}>
                 If this new date conflicts with an existing calendar block, the
                 system will show an error message when backend is connected
               </p>
 
               <div style={{ marginTop: 20, display: "flex", gap: 10 }}>
-                <button type="submit" className="btnPrimary">
-                  Save changes
+                <button type="submit" className="btnPrimary" disabled={loading}>
+                  {loading ? 'Saving...' : 'Save changes'}
                 </button>
                 <button
                   type="button"
                   className="btnDanger"
                   onClick={handleDelete}
+                  disabled={loading}
                 >
                   Delete task
                 </button>
