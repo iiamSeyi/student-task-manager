@@ -1,30 +1,73 @@
+import { useState, useEffect } from "react";
+import Sidebar from "../components/Sidebar";
 import GroupCard from "../components/GroupCard";
+import { useAuth } from "../context/AuthContext";
+import api from "../services/api";
 
 export default function Groups() {
-  const groups = [
-    {
-      id: 1,
-      name: "COSC 412 project group",
-      description: "Track tasks for Student Task Manager project",
-      members: 5,
-      sharedTasks: 8,
-    },
-    {
-      id: 2,
-      name: "Exam grind crew",
-      description: "Study sessions for finals week",
-      members: 3,
-      sharedTasks: 4,
-    },
-  ];
+  const { token } = useAuth();
+  const [groups, setGroups] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [formData, setFormData] = useState({
+    name: '',
+    description: '',
+    emails: ''
+  });
 
-  const handleCreateGroup = (event) => {
+  useEffect(() => {
+    fetchGroups();
+  }, []);
+
+  const fetchGroups = async () => {
+    try {
+      const data = await api.getGroups(token);
+      setGroups(data);
+    } catch (err) {
+      setError('Failed to load groups');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  const handleCreateGroup = async (event) => {
     event.preventDefault();
+    setError('');
+
+    try {
+      const emails = formData.emails.split(',').map(e => e.trim()).filter(e => e);
+      const newGroup = await api.createGroup(token, {
+        name: formData.name,
+        description: formData.description,
+        invitedEmails: emails
+      });
+      setGroups([...groups, newGroup]);
+      setFormData({ name: '', description: '', emails: '' });
+    } catch (err) {
+      setError('Failed to create group. Please try again.');
+    }
   };
 
   return (
     <div className="appRoot">
+      <Sidebar />
       <div className="mainContent">
+        <header className="topNav">
+          <div>
+            <div className="topNavTitle">Groups</div>
+            <div className="topNavSubtitle">
+              Collaborate with classmates
+            </div>
+          </div>
+        </header>
+
         <main className="pageInner">
           <div className="card">
             <div className="cardTitleRow">
@@ -35,6 +78,19 @@ export default function Groups() {
                 </p>
               </div>
             </div>
+
+            {error && (
+              <div style={{ 
+                color: '#ef4444', 
+                marginBottom: 12, 
+                fontSize: 14,
+                padding: '8px 12px',
+                background: '#fee2e2',
+                borderRadius: 6
+              }}>
+                {error}
+              </div>
+            )}
 
             <form
               onSubmit={handleCreateGroup}
@@ -47,8 +103,11 @@ export default function Groups() {
                     <input
                       className="inputField"
                       type="text"
-                      placeholder="Example COSC 412 team"
+                      name="name"
+                      placeholder="Example: COSC 412 team"
                       required
+                      value={formData.name}
+                      onChange={handleChange}
                     />
                   </label>
                 </div>
@@ -58,7 +117,10 @@ export default function Groups() {
                     <input
                       className="inputField"
                       type="text"
+                      name="description"
                       placeholder="Purpose of the group"
+                      value={formData.description}
+                      onChange={handleChange}
                     />
                   </label>
                 </div>
@@ -69,7 +131,10 @@ export default function Groups() {
                 <input
                   className="inputField"
                   type="text"
+                  name="emails"
                   placeholder="student1@school.edu, student2@school.edu"
+                  value={formData.emails}
+                  onChange={handleChange}
                 />
               </label>
 
@@ -89,11 +154,18 @@ export default function Groups() {
           <div className="sectionTitleRow">
             <h3 className="sectionTitle">Your groups</h3>
           </div>
-          <div style={{ display: "grid", gap: 14 }}>
-            {groups.map((group) => (
-              <GroupCard key={group.id} group={group} />
-            ))}
-          </div>
+          
+          {loading ? (
+            <p>Loading groups...</p>
+          ) : groups.length === 0 ? (
+            <p className="sectionHint">No groups yet. Create one above!</p>
+          ) : (
+            <div style={{ display: "grid", gap: 14 }}>
+              {groups.map((group) => (
+                <GroupCard key={group._id} group={group} />
+              ))}
+            </div>
+          )}
         </main>
       </div>
     </div>
