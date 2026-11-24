@@ -1,7 +1,5 @@
 package com.codej.studenttaskmanager.auth;
 
-import java.time.Clock;
-import java.time.Instant;
 import java.util.Locale;
 
 import org.springframework.dao.DuplicateKeyException;
@@ -22,14 +20,12 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
-    private final Clock clock;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-            JwtService jwtService, Clock clock) {
+            JwtService jwtService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
-        this.clock = clock;
     }
 
     public AuthResponse register(RegisterRequest request) {
@@ -41,7 +37,6 @@ public class AuthService {
         user.setName(request.name().trim());
         user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
-        user.setCreatedAt(Instant.now(clock));
         try {
             user = userRepository.save(user);
         } catch (DuplicateKeyException e) {

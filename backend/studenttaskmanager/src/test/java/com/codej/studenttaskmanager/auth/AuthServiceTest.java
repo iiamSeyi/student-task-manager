@@ -8,7 +8,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.Clock;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +31,7 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         when(jwt.issue(any())).thenReturn("tok");
-        service = new AuthService(repo, encoder, jwt, Clock.systemUTC());
+        service = new AuthService(repo, encoder, jwt);
     }
 
     @Test
