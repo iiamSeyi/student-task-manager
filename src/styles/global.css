@@ -444,3 +444,15 @@ a:hover {
   max-width: 380px;
   width: 100%;
 }
+
+.scheduleGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.errorLine {
+  color: var(--danger);
+  font-size: 13px;
+  margin: 6px 0 0;
+}
