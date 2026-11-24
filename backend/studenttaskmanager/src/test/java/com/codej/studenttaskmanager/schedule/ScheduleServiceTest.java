@@ -86,6 +86,28 @@ class ScheduleServiceTest {
     }
 
     @Test
+    void aiReceivesAtMostAiMaxTasksButGreedyGetsAll() {
+        List<RankedTask> many = new java.util.ArrayList<>();
+        for (int i = 1; i <= PrioritizationService.AI_MAX_TASKS + 1; i++) {
+            many.add(new RankedTask(Task.builder().id("t" + i).title("T" + i).build(), i, 50, "r"));
+        }
+        when(prioritization.prioritize("u1"))
+                .thenReturn(new PrioritizedResponse(RankingSource.RULES, NOW, many));
+        when(ai.plan(any(), any(), anyInt())).thenReturn(Optional.empty());
+        when(greedy.allocate(any(), anyInt())).thenReturn(List.of());
+        when(repo.findByUserId("u1")).thenReturn(Optional.empty());
+
+        service.generate("u1", 2);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<RankedTask>> sent = ArgumentCaptor.forClass(List.class);
+        verify(ai).plan(sent.capture(), eq(TODAY), eq(2));
+        assertThat(sent.getValue()).hasSize(PrioritizationService.AI_MAX_TASKS)
+                .isEqualTo(many.subList(0, PrioritizationService.AI_MAX_TASKS));
+        verify(greedy).allocate(many, 2);
+    }
+
+    @Test
     void generateFallsBackToGreedy() {
         List<StudySession> allocated = List.of(session("a", TODAY, "09:00"));
         when(ai.plan(any(), any(), anyInt())).thenReturn(Optional.empty());

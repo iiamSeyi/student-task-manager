@@ -57,6 +57,17 @@ class TaskServiceTest {
     }
 
     @Test
+    void updateWithNullReminderChannelKeepsExistingValue() {
+        Task existing = Task.builder().id("t1").ownerId("u1").title("Old").hasReminder(true)
+                .reminderChannel("EMAIL").build();
+        when(repo.findByIdAndOwnerId("t1", "u1")).thenReturn(Optional.of(existing));
+        when(repo.save(any(Task.class))).thenAnswer(i -> i.getArgument(0));
+        Task saved = service().update("u1", "t1", request(null));
+        assertThat(saved.getReminderChannel()).isEqualTo("EMAIL");
+        assertThat(saved.isHasReminder()).isTrue();
+    }
+
+    @Test
     void deleteOtherUsersTaskIsNotFoundAndDeletesNothing() {
         when(repo.findByIdAndOwnerId("t1", "u2")).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service().delete("u2", "t1")).isInstanceOf(NotFoundException.class);

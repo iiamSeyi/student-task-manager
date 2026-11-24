@@ -40,7 +40,11 @@ public class AnthropicClaudeGateway implements ClaudeGateway {
             log.info("AI enabled with model {}", props.model());
         } else {
             this.client = null;
-            log.info("AI disabled: no ANTHROPIC_API_KEY");
+            if (!props.enabled()) {
+                log.info("AI disabled by configuration (ai.enabled=false)");
+            } else {
+                log.info("AI disabled: no ANTHROPIC_API_KEY");
+            }
         }
     }
 

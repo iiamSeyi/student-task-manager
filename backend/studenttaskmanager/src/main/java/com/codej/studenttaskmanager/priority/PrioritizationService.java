@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class PrioritizationService {
 
-    static final int AI_MAX_TASKS = 50;
+    public static final int AI_MAX_TASKS = 50;
 
     private final TaskService taskService;
     private final RuleBasedScorer scorer;

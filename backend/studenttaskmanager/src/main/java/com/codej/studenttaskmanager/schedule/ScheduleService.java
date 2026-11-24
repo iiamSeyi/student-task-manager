@@ -44,7 +44,8 @@ public class ScheduleService {
     public ScheduleResponse generate(String userId, int hoursPerDay) {
         LocalDate today = LocalDate.now(clock);
         List<RankedTask> ranked = prioritization.prioritize(userId).tasks();
-        Optional<List<StudySession>> planned = ai.plan(ranked, today, hoursPerDay);
+        Optional<List<StudySession>> planned = ai.plan(
+                ranked.subList(0, Math.min(ranked.size(), PrioritizationService.AI_MAX_TASKS)), today, hoursPerDay);
         RankingSource source = planned.isPresent() ? RankingSource.AI : RankingSource.RULES;
         List<StudySession> sessions = planned.orElseGet(() -> greedy.allocate(ranked, hoursPerDay));
 

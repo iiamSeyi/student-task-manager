@@ -47,7 +47,9 @@ public class TaskService {
         task.setCourse(req.course());
         task.setDueDate(req.dueDate());
         task.setPriority(req.priority());
-        task.setReminderChannel(req.reminderChannel());
+        if (req.reminderChannel() != null) {
+            task.setReminderChannel(req.reminderChannel());
+        }
         if (req.hasReminder() != null) {
             task.setHasReminder(req.hasReminder());
         }
