@@ -23,6 +23,19 @@ class AnthropicClaudeGatewayTest {
     }
 
     @Test
+    void describeNeverForwardsExceptionMessage() {
+        var generic = new IllegalStateException("SECRET-TITLE");
+        assertThat(AnthropicClaudeGateway.describe(generic)).isEqualTo("IllegalStateException")
+                .doesNotContain("SECRET-TITLE");
+
+        var invalid = new com.anthropic.errors.AnthropicInvalidDataException("Error parsing JSON: SECRET-TITLE", null);
+        assertThat(AnthropicClaudeGateway.describe(invalid)).isEqualTo("invalid model output");
+
+        var io = new com.anthropic.errors.AnthropicIoException("SECRET-TITLE", null);
+        assertThat(AnthropicClaudeGateway.describe(io)).doesNotContain("SECRET-TITLE");
+    }
+
+    @Test
     void completeThrowsWhenDisabled() {
         var gw = new AnthropicClaudeGateway(new AiProperties(false, "", "m", 5));
         assertThatThrownBy(() -> gw.complete("s", "u", AiRankingResponse.class))

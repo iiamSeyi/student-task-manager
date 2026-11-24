@@ -9,6 +9,9 @@ import org.springframework.stereotype.Component;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.core.JsonValue;
+import com.anthropic.errors.AnthropicInvalidDataException;
+import com.anthropic.errors.AnthropicIoException;
+import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
 import com.anthropic.models.messages.StopReason;
@@ -32,7 +35,7 @@ public class AnthropicClaudeGateway implements ClaudeGateway {
             this.client = AnthropicOkHttpClient.builder()
                     .apiKey(props.apiKey())
                     .timeout(Duration.ofSeconds(props.timeoutSeconds()))
-                    .maxRetries(1)
+                    .maxRetries(0)
                     .build();
             log.info("AI enabled with model {}", props.model());
         } else {
@@ -78,7 +81,21 @@ public class AnthropicClaudeGateway implements ClaudeGateway {
         } catch (AiUnavailableException e) {
             throw e;
         } catch (RuntimeException e) {
-            throw new AiUnavailableException(e.getClass().getSimpleName() + ": " + e.getMessage(), e);
+            throw new AiUnavailableException(describe(e), e);
         }
+    }
+
+    /** Fixed reason by exception class; never forwards exception messages (they can echo model output). */
+    static String describe(RuntimeException e) {
+        if (e instanceof AnthropicInvalidDataException) {
+            return "invalid model output";
+        }
+        if (e instanceof AnthropicServiceException service) {
+            return "api error " + service.statusCode();
+        }
+        if (e instanceof AnthropicIoException) {
+            return "network or timeout error";
+        }
+        return e.getClass().getSimpleName();
     }
 }
