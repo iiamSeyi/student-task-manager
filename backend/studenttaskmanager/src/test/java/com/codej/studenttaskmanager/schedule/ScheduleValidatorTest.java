@@ -68,6 +68,11 @@ class ScheduleValidatorTest {
     }
 
     @Test
+    void timeWithSecondsIsInvalid() {
+        assertThat(valid(s("a", START, "18:00:30", 60))).isFalse();
+    }
+
+    @Test
     void overlapOnSameDayIsInvalid() {
         assertThat(valid(s("a", START, "18:00", 60), s("a", START, "18:30", 30))).isFalse();
     }

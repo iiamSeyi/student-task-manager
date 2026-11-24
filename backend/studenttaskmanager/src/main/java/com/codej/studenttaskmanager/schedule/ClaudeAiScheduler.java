@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import com.codej.studenttaskmanager.ai.AiUnavailableException;
 import com.codej.studenttaskmanager.ai.ClaudeGateway;
+import com.codej.studenttaskmanager.ai.PromptFields;
 import com.codej.studenttaskmanager.priority.RankedTask;
 import com.codej.studenttaskmanager.task.Task;
 
@@ -23,7 +24,6 @@ import tools.jackson.databind.json.JsonMapper;
 public class ClaudeAiScheduler implements AiScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(ClaudeAiScheduler.class);
-    private static final int MAX_DESCRIPTION = 300;
 
     static final String SYSTEM_PROMPT = """
             You build a student's study schedule for the 7 given dates from their ranked open tasks.
@@ -107,22 +107,8 @@ public class ClaudeAiScheduler implements AiScheduler {
     }
 
     private static Map<String, Object> toPromptTask(RankedTask r) {
-        Task t = r.task();
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("id", t.getId());
-        m.put("title", t.getTitle());
-        m.put("course", t.getCourse());
-        m.put("description", truncate(t.getDescription()));
-        m.put("dueDate", t.getDueDate() == null ? null : t.getDueDate().toString());
-        m.put("priority", t.getPriority() == null ? null : t.getPriority().label());
+        Map<String, Object> m = PromptFields.baseTask(r.task());
         m.put("rank", r.rank());
         return m;
-    }
-
-    private static String truncate(String d) {
-        if (d == null) {
-            return null;
-        }
-        return d.length() <= MAX_DESCRIPTION ? d : d.substring(0, MAX_DESCRIPTION);
     }
 }

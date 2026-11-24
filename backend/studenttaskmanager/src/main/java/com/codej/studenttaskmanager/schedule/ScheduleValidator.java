@@ -3,6 +3,8 @@ package com.codej.studenttaskmanager.schedule;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -12,6 +14,8 @@ import com.codej.studenttaskmanager.task.Task;
 
 public final class ScheduleValidator {
 
+    private static final DateTimeFormatter HH_MM =
+            DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT);
     static final int WINDOW_DAYS = 7;
     static final int MIN_DURATION = 30;
     static final int MAX_DURATION = 180;
@@ -50,7 +54,7 @@ public final class ScheduleValidator {
             }
             int begin;
             try {
-                LocalTime t = LocalTime.parse(s.time());
+                LocalTime t = LocalTime.parse(s.time(), HH_MM);
                 begin = t.getHour() * 60 + t.getMinute();
             } catch (DateTimeException e) {
                 return false;

@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 import com.codej.studenttaskmanager.ai.AiUnavailableException;
 import com.codej.studenttaskmanager.ai.ClaudeGateway;
-import com.codej.studenttaskmanager.task.Task;
+import com.codej.studenttaskmanager.ai.PromptFields;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -23,7 +23,6 @@ import tools.jackson.databind.json.JsonMapper;
 public class ClaudeAiPrioritizer implements AiPrioritizer {
 
     private static final Logger log = LoggerFactory.getLogger(ClaudeAiPrioritizer.class);
-    private static final int MAX_DESCRIPTION = 300;
 
     static final String SYSTEM_PROMPT = """
             You rank a student's open tasks by how urgently they should be worked on.
@@ -72,22 +71,8 @@ public class ClaudeAiPrioritizer implements AiPrioritizer {
     }
 
     private Map<String, Object> toPromptTask(ScoredTask s) {
-        Task t = s.task();
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("id", t.getId());
-        m.put("title", t.getTitle());
-        m.put("course", t.getCourse());
-        m.put("description", truncate(t.getDescription()));
-        m.put("dueDate", t.getDueDate() == null ? null : t.getDueDate().toString());
-        m.put("priority", t.getPriority() == null ? null : t.getPriority().label());
+        Map<String, Object> m = PromptFields.baseTask(s.task());
         m.put("formulaScore", s.score());
         return m;
-    }
-
-    private static String truncate(String d) {
-        if (d == null) {
-            return null;
-        }
-        return d.length() <= MAX_DESCRIPTION ? d : d.substring(0, MAX_DESCRIPTION);
     }
 }
