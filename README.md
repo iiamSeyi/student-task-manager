@@ -24,14 +24,14 @@ The backend works fully **without** an Anthropic API key: ranking and scheduling
 
 1. Clone the repository and `cd` into it:
    ```bash
-   git clone https://github.com/CODE_J/COSC412_Project.git
+   git clone https://github.com/Jesicasarraahh/COSC412_Project.git
    cd COSC412_Project
    ```
 2. Create the backend environment file and set `JWT_SECRET`:
    ```bash
    cp backend/studenttaskmanager/.env.example backend/studenttaskmanager/.env
    ```
-   Edit `backend/studenttaskmanager/.env`. `JWT_SECRET` is required and must be at least 32 bytes (the app refuses to start otherwise); generate one with `openssl rand -base64 48`.
+   Edit `backend/studenttaskmanager/.env`. `JWT_SECRET` is required and must be at least 32 bytes (the app refuses to start otherwise); generate one with `openssl rand -base64 48`, or in PowerShell: `[Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Maximum 256 }) -as [byte[]])`.
 3. Start MongoDB (skip if you set an Atlas `MONGODB_URI`):
    ```bash
    docker compose up -d
@@ -40,7 +40,7 @@ The backend works fully **without** an Anthropic API key: ranking and scheduling
    ```bash
    cd backend/studenttaskmanager
    ./mvnw spring-boot:run          # macOS / Linux / Git Bash
-   mvnw.cmd spring-boot:run        # Windows cmd / PowerShell
+   .mvnw.cmd spring-boot:run       # Windows cmd / PowerShell
    ```
 5. In a second terminal, from the repo root, start the frontend:
    ```bash
@@ -85,7 +85,7 @@ If AI mode shows "rules" unexpectedly, check the backend log for a `WARN` line (
 
 ```bash
 # backend (from backend/studenttaskmanager)
-./mvnw test          # Windows: mvnw.cmd test
+./mvnw test          # Windows: .mvnw.cmd test
 
 # frontend (from the repo root)
 npm test
