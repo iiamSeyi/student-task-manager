@@ -1,4 +1,6 @@
-export default function TaskCard({ task, onEdit }) {
+import { formatDueLabel } from "../utils/dates";
+
+export default function TaskCard({ task, onEdit, rank, reason }) {
   const priorityClass =
     task.priority === "High"
       ? "badge badgeHigh"
@@ -6,34 +8,20 @@ export default function TaskCard({ task, onEdit }) {
       ? "badge badgeMedium"
       : "badge badgeLow";
 
-  const formatDate = (dateString) => {
-    if (!dateString) return null;
-    const date = new Date(dateString);
-    const today = new Date();
-    
-    if (date.toDateString() === today.toDateString()) {
-      return 'Today';
-    }
-    
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    if (date.toDateString() === tomorrow.toDateString()) {
-      return 'Tomorrow';
-    }
-    
-    const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    return daysOfWeek[date.getDay()];
-  };
+  const dueLabel = formatDueLabel(task.dueDate);
 
   return (
-    <article 
-      className="taskCard" 
-      onClick={() => onEdit && onEdit(task._id)} 
+    <article
+      className="taskCard"
+      onClick={() => onEdit && onEdit(task.id)}
       style={{ cursor: onEdit ? 'pointer' : 'default' }}
     >
       <div className="taskCardHeader">
         <div>
-          <h3 className="taskCardTitle">{task.title}</h3>
+          <h3 className="taskCardTitle">
+            {rank != null && <span className="taskCardRank">#{rank} </span>}
+            {task.title}
+          </h3>
           <div className="taskCardMetaRow">
             {task.course && <span className="badge badgeCourse">{task.course}</span>}
             {task.isShared && <span className="badge badgePending">Shared</span>}
@@ -45,11 +33,12 @@ export default function TaskCard({ task, onEdit }) {
       </div>
 
       <p className="taskCardDescription">{task.description}</p>
+      {reason && <p className="taskCardReason">{reason}</p>}
 
       <div className="taskCardFooter">
         <span className="taskCardDue">
-          {task.dueDate ? (
-            `Due ${formatDate(task.dueDate)}`
+          {dueLabel ? (
+            dueLabel === "Overdue" ? "Overdue" : `Due ${dueLabel}`
           ) : (
             <span>Due <span className="badge badgePending">Pending date</span></span>
           )}

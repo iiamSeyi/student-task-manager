@@ -92,7 +92,7 @@ export default function Dashboard() {
               <p className="sectionHint">No tasks due today</p>
             ) : (
               tasksToday.map((task) => (
-                <TaskCard key={task._id} task={task} onEdit={(id) => navigate(`/edit/${id}`)} />
+                <TaskCard key={task.id} task={task} onEdit={(id) => navigate(`/edit/${id}`)} />
               ))
             )}
           </section>
@@ -143,7 +143,7 @@ export default function Dashboard() {
             </p>
           ) : (
             tasksUpcoming.map((task) => (
-              <TaskCard key={task._id} task={task} onEdit={(id) => navigate(`/edit/${id}`)} />
+              <TaskCard key={task.id} task={task} onEdit={(id) => navigate(`/edit/${id}`)} />
             ))
           )}
 

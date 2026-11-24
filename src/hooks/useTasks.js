@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
@@ -8,12 +8,12 @@ export function useTasks() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const fetchTasks = async () => {
+  const fetchTasks = useCallback(async () => {
     if (!token) return;
-    
+
     try {
       setLoading(true);
-      const data = await api.getTasks(token);
+      const data = await api.getTasks();
       setTasks(data);
       setError(null);
     } catch (err) {
@@ -21,16 +21,16 @@ export function useTasks() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
 
   useEffect(() => {
     fetchTasks();
-  }, [token]);
+  }, [fetchTasks]);
 
   const createTask = async (taskData) => {
     try {
-      const newTask = await api.createTask(token, taskData);
-      setTasks([...tasks, newTask]);
+      const newTask = await api.createTask(taskData);
+      setTasks((prev) => [...prev, newTask]);
       return newTask;
     } catch (err) {
       setError(err.message);
@@ -40,8 +40,8 @@ export function useTasks() {
 
   const updateTask = async (id, taskData) => {
     try {
-      const updatedTask = await api.updateTask(token, id, taskData);
-      setTasks(tasks.map(t => t._id === id ? updatedTask : t));
+      const updatedTask = await api.updateTask(id, taskData);
+      setTasks((prev) => prev.map((t) => (t.id === id ? updatedTask : t)));
       return updatedTask;
     } catch (err) {
       setError(err.message);
@@ -51,16 +51,12 @@ export function useTasks() {
 
   const deleteTask = async (id) => {
     try {
-      await api.deleteTask(token, id);
-      setTasks(tasks.filter(t => t._id !== id));
+      await api.deleteTask(id);
+      setTasks((prev) => prev.filter((t) => t.id !== id));
     } catch (err) {
       setError(err.message);
       throw err;
     }
-  };
-
-  const getTaskById = (id) => {
-    return tasks.find(t => t._id === id);
   };
 
   return {
@@ -70,7 +66,6 @@ export function useTasks() {
     createTask,
     updateTask,
     deleteTask,
-    getTaskById,
     refetch: fetchTasks
   };
 }

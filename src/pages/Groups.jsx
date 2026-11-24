@@ -1,11 +1,9 @@
 import { useState, useEffect } from "react";
 import Sidebar from "../components/Sidebar";
 import GroupCard from "../components/GroupCard";
-import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
 
 export default function Groups() {
-  const { token } = useAuth();
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -21,7 +19,7 @@ export default function Groups() {
 
   const fetchGroups = async () => {
     try {
-      const data = await api.getGroups(token);
+      const data = await api.getGroups();
       setGroups(data);
     } catch (err) {
       setError('Failed to load groups');
@@ -43,7 +41,7 @@ export default function Groups() {
 
     try {
       const emails = formData.emails.split(',').map(e => e.trim()).filter(e => e);
-      const newGroup = await api.createGroup(token, {
+      const newGroup = await api.createGroup({
         name: formData.name,
         description: formData.description,
         invitedEmails: emails

@@ -1,14 +1,14 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import Sidebar from "../components/Sidebar";
-import { useTasks } from "../hooks/useTasks";
+import api from "../services/api";
 
 export default function EditTask() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { getTaskById, updateTask, deleteTask } = useTasks();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [completed, setCompleted] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -18,17 +18,32 @@ export default function EditTask() {
   });
 
   useEffect(() => {
-    const task = getTaskById(id);
-    if (task) {
-      setFormData({
-        title: task.title || '',
-        description: task.description || '',
-        dueDate: task.dueDate ? task.dueDate.split('T')[0] : '',
-        priority: task.priority || 'Medium',
-        course: task.course || ''
+    let cancelled = false;
+    api.getTask(id)
+      .then((task) => {
+        if (cancelled) return;
+        setCompleted(!!task.completed);
+        setFormData({
+          title: task.title || '',
+          description: task.description || '',
+          dueDate: task.dueDate || '',
+          priority: task.priority || 'Medium',
+          course: task.course || ''
+        });
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err.status === 404 ? 'Task not found.' : 'Failed to load task.');
       });
-    }
-  }, [id, getTaskById]);
+    return () => { cancelled = true; };
+  }, [id]);
+
+  const buildPayload = (extra = {}) => ({
+    ...formData,
+    dueDate: formData.dueDate || null,
+    course: formData.course || null,
+    ...extra
+  });
 
   const handleChange = (e) => {
     setFormData({
@@ -43,11 +58,23 @@ export default function EditTask() {
     setLoading(true);
 
     try {
-      await updateTask(id, formData);
+      await api.updateTask(id, buildPayload());
       navigate('/dashboard');
-    } catch (err) {
+    } catch {
       setError('Failed to update task. Please try again.');
     } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleToggleComplete = async () => {
+    setError('');
+    setLoading(true);
+    try {
+      await api.updateTask(id, buildPayload({ completed: !completed }));
+      navigate('/dashboard');
+    } catch {
+      setError('Failed to update task. Please try again.');
       setLoading(false);
     }
   };
@@ -59,9 +86,9 @@ export default function EditTask() {
     if (confirmDelete) {
       setLoading(true);
       try {
-        await deleteTask(id);
+        await api.deleteTask(id);
         navigate('/dashboard');
-      } catch (err) {
+      } catch {
         setError('Failed to delete task. Please try again.');
         setLoading(false);
       }
@@ -177,6 +204,14 @@ export default function EditTask() {
               <div style={{ marginTop: 20, display: "flex", gap: 10 }}>
                 <button type="submit" className="btnPrimary" disabled={loading}>
                   {loading ? 'Saving...' : 'Save changes'}
+                </button>
+                <button
+                  type="button"
+                  className="btnGhost"
+                  onClick={handleToggleComplete}
+                  disabled={loading}
+                >
+                  {completed ? 'Reopen' : 'Mark complete'}
                 </button>
                 <button
                   type="button"

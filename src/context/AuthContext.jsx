@@ -1,8 +1,11 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "../services/api";
 
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
+  const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem("token"));
   const [loading, setLoading] = useState(true);
@@ -15,44 +18,35 @@ export function AuthProvider({ children }) {
     setLoading(false);
   }, [token]);
 
-  const login = async (email, password) => {
-    const API_BASE_URL = "http://localhost:8080/api";
-    const res = await fetch(`${API_BASE_URL}/auth/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
-    if (!res.ok) throw new Error("Login failed");
-    const data = await res.json();
-
+  const storeSession = (data) => {
     setToken(data.token);
     setUser(data.user);
     localStorage.setItem("token", data.token);
     localStorage.setItem("user", JSON.stringify(data.user));
+  };
+
+  const login = async (email, password) => {
+    storeSession(await api.login(email, password));
   };
 
   const register = async (userData) => {
-    const API_BASE_URL = "http://localhost:8080/api";
-    const res = await fetch(`${API_BASE_URL}/auth/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(userData),
-    });
-    if (!res.ok) throw new Error("Registration failed");
-    const data = await res.json();
-
-    setToken(data.token);
-    setUser(data.user);
-    localStorage.setItem("token", data.token);
-    localStorage.setItem("user", JSON.stringify(data.user));
+    storeSession(await api.register(userData));
   };
 
-  const logout = () => {
+  const logout = useCallback(() => {
     setUser(null);
     setToken(null);
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-  };
+  }, []);
+
+  useEffect(() => {
+    api.setUnauthorizedHandler(() => {
+      logout();
+      navigate("/");
+    });
+    return () => api.setUnauthorizedHandler(null);
+  }, [logout, navigate]);
 
   return (
     <AuthContext.Provider

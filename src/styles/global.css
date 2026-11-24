@@ -360,6 +360,18 @@ a:hover {
   color: var(--textMuted);
 }
 
+.taskCardRank {
+  color: var(--textMuted);
+  font-weight: 600;
+}
+
+.taskCardReason {
+  margin: -4px 0 10px;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--textMuted);
+}
+
 .taskCardFooter {
   display: flex;
   justify-content: space-between;
