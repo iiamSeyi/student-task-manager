@@ -40,7 +40,14 @@ export default function Register() {
       });
       navigate('/dashboard');
     } catch (err) {
-      setError('Registration failed. Email may already be in use.');
+      const firstField = Object.entries(err.body?.fields ?? {})[0];
+      if (err.status === 409) {
+        setError('An account with this email already exists.');
+      } else if (err.status === 400 && firstField) {
+        setError(`${firstField[0]}: ${firstField[1]}`);
+      } else {
+        setError('Registration failed. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -102,6 +109,7 @@ export default function Register() {
                   className="inputField" 
                   type="password" 
                   name="password"
+                  minLength={8}
                   required 
                   value={formData.password}
                   onChange={handleChange}

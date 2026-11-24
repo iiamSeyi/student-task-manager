@@ -84,7 +84,7 @@ export default function Dashboard() {
                 <h2 className="pageTitle">Today's focus</h2>
                 <p className="pageSubtitle">
                   Tasks due today or overdue
-                  {data && (
+                  {data && data.tasks?.length > 0 && (
                     <> · {data.source === "ai" ? "Ranked by AI" : "Ranked by rules (AI unavailable)"}</>
                   )}
                 </p>
@@ -115,7 +115,7 @@ export default function Dashboard() {
             <div className="sortRow">
               <span className="sectionHint">Sort by</span>
               <select className="selectField" style={{ maxWidth: 160 }} value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                <option value="priority">AI priority</option>
+                <option value="priority">{data?.source === "ai" ? "AI ranking" : "Rule ranking"}</option>
                 <option value="dueDate">Due date</option>
               </select>
             </div>
