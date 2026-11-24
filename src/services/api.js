@@ -47,7 +47,7 @@ const api = {
   register: (userData) => request("/auth/register", { method: "POST", body: userData, auth: false }),
   login: (email, password) =>
     request("/auth/login", { method: "POST", body: { email, password }, auth: false }),
-  getMe: () => request("/auth/me"),
+  getMe: () => request("/users/me"),
 
   // Tasks
   getTasks: () => request("/tasks"),
