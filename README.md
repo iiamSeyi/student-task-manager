@@ -40,7 +40,7 @@ The backend works fully **without** an Anthropic API key: ranking and scheduling
    ```bash
    cd backend/studenttaskmanager
    ./mvnw spring-boot:run          # macOS / Linux / Git Bash
-   .mvnw.cmd spring-boot:run       # Windows cmd / PowerShell
+   .\mvnw.cmd spring-boot:run       # Windows cmd / PowerShell
    ```
 5. In a second terminal, from the repo root, start the frontend:
    ```bash
@@ -85,7 +85,7 @@ If AI mode shows "rules" unexpectedly, check the backend log for a `WARN` line (
 
 ```bash
 # backend (from backend/studenttaskmanager)
-./mvnw test          # Windows: .mvnw.cmd test
+./mvnw test          # Windows: .\mvnw.cmd test
 
 # frontend (from the repo root)
 npm test
