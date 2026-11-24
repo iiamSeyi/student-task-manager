@@ -1,7 +1,9 @@
 package com.codej.studenttaskmanager.auth;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import com.codej.studenttaskmanager.common.MaxUtf8Bytes;
 
-public record LoginRequest(@NotBlank String email, @NotBlank @Size(max = 72) String password) {
+import jakarta.validation.constraints.NotBlank;
+
+
+public record LoginRequest(@NotBlank String email, @NotBlank @MaxUtf8Bytes(72) String password) {
 }
