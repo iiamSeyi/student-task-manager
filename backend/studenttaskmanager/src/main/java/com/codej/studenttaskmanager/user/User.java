@@ -1,15 +1,12 @@
-package com.codej.studenttaskmanager.model;
+package com.codej.studenttaskmanager.user;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -17,27 +14,21 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "users")
+@Document("users")
 public class User {
 
     @Id
     private String id;
 
-    @NotBlank(message = "Username is required.")
-    @Size(min = 3, max = 50)
-    @Indexed(unique = true)
-    private String username;
+    private String name;
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Email should be valid")
     @Indexed(unique = true)
     private String email;
 
-    @NotBlank(message = "Password is required")
     private String passwordHash;
 
     @CreatedDate
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     private String role = "STUDENT";
 }
