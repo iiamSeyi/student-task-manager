@@ -31,7 +31,7 @@ The backend works fully **without** an Anthropic API key: ranking and scheduling
    ```bash
    cp backend/studenttaskmanager/.env.example backend/studenttaskmanager/.env
    ```
-   Edit `backend/studenttaskmanager/.env`. `JWT_SECRET` is required and must be at least 32 bytes (the app refuses to start otherwise); generate one with `openssl rand -base64 48`, or in PowerShell: `[Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Maximum 256 }) -as [byte[]])`.
+   Edit `backend/studenttaskmanager/.env`. `JWT_SECRET` is required and must be at least 32 bytes (the app refuses to start otherwise); generate one with `openssl rand -base64 48`, or in PowerShell: `$b = New-Object byte[] 48; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)`.
 3. Start MongoDB (skip if you set an Atlas `MONGODB_URI`):
    ```bash
    docker compose up -d
