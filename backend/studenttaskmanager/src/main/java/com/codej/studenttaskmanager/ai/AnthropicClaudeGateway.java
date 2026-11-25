@@ -41,7 +41,7 @@ public class AnthropicClaudeGateway implements ClaudeGateway {
         } else {
             this.client = null;
             if (!props.enabled()) {
-                log.info("AI disabled by configuration (ai.enabled=false)");
+                log.info("AI disabled by configuration (taskmanager.ai.enabled=false)");
             } else {
                 log.info("AI disabled: no ANTHROPIC_API_KEY");
             }

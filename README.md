@@ -131,7 +131,7 @@ A task due on day D counts as due through the end of D, so "due today" is not ov
 
 **3. Validation.** The model's answer is accepted only if it contains every task id exactly once, no unknown ids, ranks that are exactly 1..N, and a reason of 1 to 200 characters. Anything else is discarded.
 
-**4. Fallback to rules.** The response is the formula ranking with `"source": "rules"` when: no API key is set, AI is disabled (`ai.enabled=false`), the call times out or errors, the model refuses, its output fails validation, or the user has more than 50 open tasks (the AI is skipped entirely). The reason is logged at WARN without task content. With zero open tasks the result is an empty list and the AI is not called.
+**4. Fallback to rules.** The response is the formula ranking with `"source": "rules"` when: no API key is set, AI is disabled (`taskmanager.ai.enabled=false`), the call times out or errors, the model refuses, its output fails validation, or the user has more than 50 open tasks (the AI is skipped entirely). The reason is logged at WARN without task content. With zero open tasks the result is an empty list and the AI is not called.
 
 **5. Caching.** Only AI results are cached, in memory, keyed by user + today's date + each ranked task's id and last-updated time, for 24 hours (max 1000 entries). An unchanged list does not re-call the AI; editing a task or a new day does. Rules results are recomputed every time, so a temporary AI outage is retried on the next request.
 
