@@ -1,122 +1,77 @@
-const API_BASE_URL = 'http://localhost:5000/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api";
+
+let unauthorizedHandler = null;
+
+// Called once when an authenticated request comes back 401.
+export function setUnauthorizedHandler(fn) {
+  unauthorizedHandler = fn;
+}
+
+async function request(path, { method = "GET", body, auth = true } = {}) {
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const token = localStorage.getItem("token");
+  if (auth && token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+
+  if (res.status === 204) return null;
+
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+
+  if (!res.ok) {
+    const err = new Error(data?.message || `Request failed (${res.status})`);
+    err.status = res.status;
+    err.body = data;
+    // Only authenticated calls trigger the global handler; a wrong password
+    // on /auth/* must surface as a normal error on the login form.
+    if (res.status === 401 && auth && unauthorizedHandler) unauthorizedHandler();
+    throw err;
+  }
+  return data;
+}
 
 const api = {
-  // Auth endpoints
-  login: async (email, password) => {
-    const res = await fetch(`${API_BASE_URL}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
-    });
-    if (!res.ok) throw new Error('Login failed');
-    return res.json();
-  },
-  
-  register: async (userData) => {
-    const res = await fetch(`${API_BASE_URL}/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(userData)
-    });
-    if (!res.ok) throw new Error('Registration failed');
-    return res.json();
-  },
+  setUnauthorizedHandler,
 
-  // Task endpoints
-  getTasks: async (token) => {
-    const res = await fetch(`${API_BASE_URL}/tasks`, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
-    if (!res.ok) throw new Error('Failed to fetch tasks');
-    return res.json();
-  },
+  // Auth
+  register: (userData) => request("/auth/register", { method: "POST", body: userData, auth: false }),
+  login: (email, password) =>
+    request("/auth/login", { method: "POST", body: { email, password }, auth: false }),
+  getMe: () => request("/users/me"),
 
-  getTaskById: async (token, id) => {
-    const res = await fetch(`${API_BASE_URL}/tasks/${id}`, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
-    if (!res.ok) throw new Error('Failed to fetch task');
-    return res.json();
-  },
+  // Tasks
+  getTasks: () => request("/tasks"),
+  getTask: (id) => request(`/tasks/${id}`),
+  createTask: (data) => request("/tasks", { method: "POST", body: data }),
+  updateTask: (id, data) => request(`/tasks/${id}`, { method: "PUT", body: data }),
+  deleteTask: (id) => request(`/tasks/${id}`, { method: "DELETE" }),
+  getPrioritized: () => request("/tasks/prioritized"),
 
-  createTask: async (token, taskData) => {
-    const res = await fetch(`${API_BASE_URL}/tasks`, {
-      method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}` 
-      },
-      body: JSON.stringify(taskData)
-    });
-    if (!res.ok) throw new Error('Failed to create task');
-    return res.json();
-  },
+  // Schedule
+  generateSchedule: (hoursPerDay) =>
+    request("/schedule/generate", {
+      method: "POST",
+      body: hoursPerDay != null ? { hoursPerDay } : {},
+    }),
+  getSchedule: () => request("/schedule"),
 
-  updateTask: async (token, id, taskData) => {
-    const res = await fetch(`${API_BASE_URL}/tasks/${id}`, {
-      method: 'PUT',
-      headers: { 
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}` 
-      },
-      body: JSON.stringify(taskData)
-    });
-    if (!res.ok) throw new Error('Failed to update task');
-    return res.json();
-  },
+  // Groups (backend endpoints not implemented yet)
+  getGroups: () => request("/groups"),
+  createGroup: (groupData) => request("/groups", { method: "POST", body: groupData }),
 
-  deleteTask: async (token, id) => {
-    const res = await fetch(`${API_BASE_URL}/tasks/${id}`, {
-      method: 'DELETE',
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
-    if (!res.ok) throw new Error('Failed to delete task');
-    return res.json();
-  },
-
-  // Group endpoints
-  getGroups: async (token) => {
-    const res = await fetch(`${API_BASE_URL}/groups`, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
-    if (!res.ok) throw new Error('Failed to fetch groups');
-    return res.json();
-  },
-
-  createGroup: async (token, groupData) => {
-    const res = await fetch(`${API_BASE_URL}/groups`, {
-      method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}` 
-      },
-      body: JSON.stringify(groupData)
-    });
-    if (!res.ok) throw new Error('Failed to create group');
-    return res.json();
-  },
-
-  // Settings endpoints
-  updateProfile: async (token, profileData) => {
-    const res = await fetch(`${API_BASE_URL}/users/profile`, {
-      method: 'PUT',
-      headers: { 
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}` 
-      },
-      body: JSON.stringify(profileData)
-    });
-    if (!res.ok) throw new Error('Failed to update profile');
-    return res.json();
-  },
-
-  getProfile: async (token) => {
-    const res = await fetch(`${API_BASE_URL}/users/profile`, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
-    if (!res.ok) throw new Error('Failed to fetch profile');
-    return res.json();
-  }
+  // Profile (backend endpoints not implemented yet)
+  getProfile: () => request("/users/profile"),
+  updateProfile: (profileData) => request("/users/profile", { method: "PUT", body: profileData }),
 };
 
 export default api;

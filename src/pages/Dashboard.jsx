@@ -1,56 +1,61 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import TaskCard from "../components/TaskCard";
 import ScheduleCard from "../components/ScheduleCard";
-import { useTasks } from "../hooks/useTasks";
+import { usePrioritizedTasks } from "../hooks/usePrioritizedTasks";
+import { useSchedule } from "../hooks/useSchedule";
+import api from "../services/api";
+import { todayISO } from "../utils/dates";
+import { splitRanked, applyFilter, sortRanked } from "../utils/dashboardLists";
+
+const FILTERS = [
+  ["all", "All tasks"],
+  ["personal", "Personal"],
+  ["course", "Course"],
+  ["shared", "Shared"],
+];
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { tasks, loading } = useTasks();
-  const [filter, setFilter] = useState('all');
-  const [sortBy, setSortBy] = useState('priority');
+  const { data, loading, error } = usePrioritizedTasks();
+  const { schedule, generating, error: scheduleError, generate } = useSchedule();
+  const [filter, setFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("priority");
+  const [showCompleted, setShowCompleted] = useState(false);
+  const [completed, setCompleted] = useState(null);
+  const [completedError, setCompletedError] = useState(null);
 
-  const filteredTasks = tasks.filter(task => {
-    if (filter === 'all') return true;
-    if (filter === 'personal') return !task.course;
-    if (filter === 'course') return task.course;
-    if (filter === 'shared') return task.isShared;
-    return true;
-  });
+  // Completed tasks are only fetched once the section is first expanded.
+  useEffect(() => {
+    if (!showCompleted || completed !== null) return;
+    let cancelled = false;
+    api
+      .getTasks()
+      .then((all) => {
+        if (!cancelled) setCompleted(all.filter((t) => t.completed === true));
+      })
+      .catch((err) => {
+        if (!cancelled) setCompletedError(err.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showCompleted, completed]);
 
-  const sortedTasks = [...filteredTasks].sort((a, b) => {
-    if (sortBy === 'priority') {
-      const priorityOrder = { High: 3, Medium: 2, Low: 1 };
-      return priorityOrder[b.priority] - priorityOrder[a.priority];
-    }
-    if (sortBy === 'dueDate') {
-      return new Date(a.dueDate) - new Date(b.dueDate);
-    }
-    return 0;
-  });
+  const { focus, upcoming } = useMemo(() => {
+    const ranked = data?.tasks ?? [];
+    const { focus, upcoming } = splitRanked(ranked, todayISO());
+    return {
+      focus: sortRanked(applyFilter(focus, filter), "priority"),
+      upcoming: sortRanked(applyFilter(upcoming, filter), sortBy),
+    };
+  }, [data, filter, sortBy]);
 
-  const tasksToday = sortedTasks.filter(task => {
-    if (!task.dueDate) return false;
-    const today = new Date().toDateString();
-    return new Date(task.dueDate).toDateString() === today;
-  });
-
-  const tasksUpcoming = sortedTasks.filter(task => {
-    if (!task.dueDate) return true;
-    const today = new Date().toDateString();
-    return new Date(task.dueDate).toDateString() !== today;
-  });
-
-  const days = [
-    { name: "Monday", sessions: [] },
-    { name: "Tuesday", sessions: [] },
-    { name: "Wednesday", sessions: [] },
-    { name: "Thursday", sessions: [] },
-    { name: "Friday", sessions: [] },
-    { name: "Saturday", sessions: [] },
-    { name: "Sunday", sessions: [] },
-  ];
+  const openTask = (id) => navigate(`/edit/${id}`);
+  const renderRanked = (item) => (
+    <TaskCard key={item.task.id} task={item.task} rank={item.rank} reason={item.reason} onEdit={openTask} />
+  );
 
   return (
     <div className="appRoot">
@@ -65,10 +70,9 @@ export default function Dashboard() {
           </div>
           <div className="topNavRight">
             <select className="topNavSelect" value={filter} onChange={(e) => setFilter(e.target.value)}>
-              <option value="all">All tasks</option>
-              <option value="personal">Personal</option>
-              <option value="course">Course</option>
-              <option value="shared">Shared</option>
+              {FILTERS.map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
             </select>
           </div>
         </header>
@@ -79,21 +83,30 @@ export default function Dashboard() {
               <div>
                 <h2 className="pageTitle">Today's focus</h2>
                 <p className="pageSubtitle">
-                  Tasks due today
+                  Tasks due today or overdue
+                  {data && data.tasks?.length > 0 && (
+                    <> · {data.source === "ai" ? "Ranked by AI" : "Ranked by rules (AI unavailable)"}</>
+                  )}
                 </p>
               </div>
-              <button className="btnPrimary">
-                Generate study schedule
-              </button>
+              <div>
+                <button className="btnPrimary" onClick={() => generate()} disabled={generating}>
+                  {generating ? "Generating…" : "Generate study schedule"}
+                </button>
+                {schedule?.stale && (
+                  <span className="sectionHint"> Schedule out of date. Regenerate?</span>
+                )}
+                {scheduleError && <p className="errorLine">{scheduleError}</p>}
+              </div>
             </div>
             {loading ? (
               <p>Loading tasks...</p>
-            ) : tasksToday.length === 0 ? (
+            ) : error ? (
+              <p className="errorLine">Could not load tasks: {error}</p>
+            ) : focus.length === 0 ? (
               <p className="sectionHint">No tasks due today</p>
             ) : (
-              tasksToday.map((task) => (
-                <TaskCard key={task._id} task={task} onEdit={(id) => navigate(`/edit/${id}`)} />
-              ))
+              focus.map(renderRanked)
             )}
           </section>
 
@@ -102,49 +115,30 @@ export default function Dashboard() {
             <div className="sortRow">
               <span className="sectionHint">Sort by</span>
               <select className="selectField" style={{ maxWidth: 160 }} value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                <option value="priority">Priority</option>
+                <option value="priority">{data?.source === "ai" ? "AI ranking" : "Rule ranking"}</option>
                 <option value="dueDate">Due date</option>
               </select>
             </div>
           </div>
 
           <div className="chipFilterRow">
-            <button 
-              className={`chipFilter ${filter === 'all' ? 'chipFilterActive' : ''}`}
-              onClick={() => setFilter('all')}
-            >
-              All tasks
-            </button>
-            <button 
-              className={`chipFilter ${filter === 'personal' ? 'chipFilterActive' : ''}`}
-              onClick={() => setFilter('personal')}
-            >
-              Personal
-            </button>
-            <button 
-              className={`chipFilter ${filter === 'course' ? 'chipFilterActive' : ''}`}
-              onClick={() => setFilter('course')}
-            >
-              Course
-            </button>
-            <button 
-              className={`chipFilter ${filter === 'shared' ? 'chipFilterActive' : ''}`}
-              onClick={() => setFilter('shared')}
-            >
-              Shared
-            </button>
+            {FILTERS.map(([value, label]) => (
+              <button
+                key={value}
+                className={`chipFilter ${filter === value ? "chipFilterActive" : ""}`}
+                onClick={() => setFilter(value)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
           {loading ? (
             <p>Loading tasks...</p>
-          ) : tasksUpcoming.length === 0 ? (
-            <p className="sectionHint">
-              No tasks match your filter
-            </p>
+          ) : error ? null : upcoming.length === 0 ? (
+            <p className="sectionHint">No tasks match your filter</p>
           ) : (
-            tasksUpcoming.map((task) => (
-              <TaskCard key={task._id} task={task} onEdit={(id) => navigate(`/edit/${id}`)} />
-            ))
+            upcoming.map(renderRanked)
           )}
 
           <div className="sectionTitleRow">
@@ -153,17 +147,34 @@ export default function Dashboard() {
               Generated using your tasks and availability
             </span>
           </div>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-              gap: 12,
-            }}
-          >
-            {days.map((day) => (
-              <ScheduleCard key={day.name} day={day} />
-            ))}
+          {schedule ? (
+            <div className="scheduleGrid">
+              {schedule.days.map((day) => (
+                <ScheduleCard key={day.date} day={day} />
+              ))}
+            </div>
+          ) : (
+            <p className="sectionHint">No schedule yet. Click Generate study schedule.</p>
+          )}
+
+          <div className="sectionTitleRow">
+            <h3 className="sectionTitle">Completed{completed ? ` (${completed.length})` : ""}</h3>
+            <button className="btnGhost" onClick={() => setShowCompleted((v) => !v)}>
+              {showCompleted ? "Hide" : "Show"}
+            </button>
           </div>
+          {showCompleted &&
+            (completedError ? (
+              <p className="errorLine">Could not load completed tasks: {completedError}</p>
+            ) : completed === null ? (
+              <p>Loading tasks...</p>
+            ) : completed.length === 0 ? (
+              <p className="sectionHint">No completed tasks</p>
+            ) : (
+              completed.map((task) => (
+                <TaskCard key={task.id} task={task} onEdit={openTask} />
+              ))
+            ))}
         </main>
       </div>
     </div>
