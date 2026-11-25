@@ -5,7 +5,7 @@ Erik Voronov, Oluwaseyi Salisu, Jesica Sarah, Chase Rebstock, Defne Serhatli
 The **Student Task Manager** is a web-based productivity platform that enables students to organize assignments, track deadlines, and collaborate on group projects. The system will provide services such as task creation, deadline reminders, and AI-powered prioritization while operating under constraints of usability, performance, and secure access.
 This repository started as a **COSC412** class project (Sprint 2) and now contains a working React frontend and a Spring Boot + MongoDB backend with AI-assisted task prioritization and study scheduling.
 
-> **About this branch.** This is Oluwaseyi Salisu's solo continuation of the CODE-J team project, built after the course ended. The `main` branch is the team's original class submission (Fall 2025: session auth, groups, courses, Gemini syllabus import) and is left unchanged. This branch rebuilds the backend independently around:
+> **About this repository.** This is Oluwaseyi Salisu's solo continuation of the CODE-J team project, built after the course ended. The team's original class submission (Fall 2025: session auth, groups, courses, Gemini syllabus import) lives in the team's own repository and is unchanged. This version rebuilds the backend independently around:
 > - JWT authentication with per-user data isolation
 > - deterministic deadline/priority scoring, re-ranked by the Claude API with schema-validated output and automatic fallback
 > - AI-generated weekly study schedules with strict validation and a greedy fallback scheduler
@@ -30,10 +30,10 @@ The backend works fully **without** an Anthropic API key: ranking and scheduling
 
 ## Setup
 
-1. Clone this branch and `cd` into it:
+1. Clone the repository and `cd` into it:
    ```bash
-   git clone -b frontend-seyi https://github.com/iiamSeyi/COSC412_Project.git
-   cd COSC412_Project
+   git clone https://github.com/iiamSeyi/student-task-manager.git
+   cd student-task-manager
    ```
 2. Create the backend environment file and set `JWT_SECRET`:
    ```bash
