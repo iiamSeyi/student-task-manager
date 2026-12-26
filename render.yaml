@@ -3,6 +3,7 @@ services:
   - type: web
     name: student-task-manager-api
     runtime: docker
+    autoDeployTrigger: checksPass
     plan: free
     region: virginia
     rootDir: backend/studenttaskmanager
@@ -44,6 +45,7 @@ services:
   - type: web
     name: student-task-manager
     runtime: static
+    autoDeployTrigger: checksPass
     buildCommand: npm ci --include=dev && VITE_API_URL="$API_ORIGIN/api" npm run build
     staticPublishPath: ./dist
     buildFilter:
