@@ -4,9 +4,12 @@ import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { addCourse, MAX_COURSE_LENGTH } from "../utils/courses";
 
+// Server errors whose message is written for the user.
+const SHOWN_ERRORS = ["invalid_password", "email_unavailable", "too_many_requests"];
+
 function errorText(err, fallback) {
   const field = Object.values(err.body?.fields ?? {})[0];
-  if (err.body?.error === "invalid_password") return err.message;
+  if (SHOWN_ERRORS.includes(err.body?.error)) return err.message;
   return field ? `That value ${field}.` : fallback;
 }
 
@@ -109,6 +112,32 @@ function CoursesSection() {
   );
 }
 
+function EmailSection() {
+  const { user, updateUser } = useAuth();
+  const action = useAction();
+  const on = !!user?.dailyEmail;
+
+  const handleClick = () =>
+    on
+      ? action.run(async () => updateUser(await api.stopDailyEmail()), "Morning email turned off.", "Could not turn it off. Try again.")
+      : action.run(api.requestDailyEmail, `Check ${user?.email} for a confirmation link. Look in spam too.`, "Could not send the confirmation. Try again.");
+
+  return (
+    <section className="card settingsSection">
+      <h2 className="sectionTitle">Morning email</h2>
+      <p className="pageSubtitle">
+        One email on mornings when something is overdue, due today or due tomorrow. It is {on ? "on" : "off"}.
+      </p>
+      <Result {...action} />
+      <div className="buttonRow">
+        <button className={on ? "btnGhost" : "btnPrimary"} onClick={handleClick} disabled={action.busy}>
+          {on ? "Turn off" : "Turn on"}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 const EMPTY_PASSWORDS = { current: "", next: "", confirm: "" };
 
 function PasswordSection() {
@@ -192,12 +221,13 @@ export default function Settings() {
         <header className="topNav">
           <div>
             <h1 className="topNavTitle">Settings</h1>
-            <div className="topNavSubtitle">Your profile, courses and password</div>
+            <div className="topNavSubtitle">Your profile, courses, morning email and password</div>
           </div>
         </header>
         <main className="pageInner settingsPage">
           <ProfileSection />
           <CoursesSection />
+          <EmailSection />
           <PasswordSection />
           <DeleteSection />
         </main>

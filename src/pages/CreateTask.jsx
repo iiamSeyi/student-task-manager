@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import CourseSelect from "../components/CourseSelect";
+import ReminderSelect from "../components/ReminderSelect";
 import { useTasks } from "../hooks/useTasks";
 
 export default function CreateTask() {
@@ -15,8 +16,7 @@ export default function CreateTask() {
     course: '',
     dueDate: '',
     priority: 'Medium',
-    reminderChannel: 'Email',
-    hasReminder: true
+    reminderChannel: 'Email'
   });
 
   const handleChange = (e) => {
@@ -38,7 +38,7 @@ export default function CreateTask() {
         course: formData.course || null,
         dueDate: formData.dueDate || null,
         priority: formData.priority,
-        hasReminder: formData.hasReminder,
+        hasReminder: formData.reminderChannel !== 'None',
         reminderChannel: formData.reminderChannel,
         isShared: false
       });
@@ -90,7 +90,7 @@ export default function CreateTask() {
                   className="inputField"
                   type="text"
                   name="title"
-                  placeholder="Finish COSC 412 report"
+                  placeholder="Finish lab report"
                   required
                   value={formData.title}
                   onChange={handleChange}
@@ -143,19 +143,10 @@ export default function CreateTask() {
                 </div>
               </div>
 
-              <label className="fieldLabel">
-                Reminder channel
-                <select 
-                  className="selectField" 
-                  name="reminderChannel"
-                  value={formData.reminderChannel}
-                  onChange={handleChange}
-                >
-                  <option>Email</option>
-                  <option>App notification</option>
-                  <option>Text message</option>
-                </select>
-              </label>
+              <ReminderSelect
+                value={formData.reminderChannel}
+                onChange={(reminderChannel) => setFormData((prev) => ({ ...prev, reminderChannel }))}
+              />
 
               <div style={{ marginTop: 20, display: "flex", gap: 10 }}>
                 <button type="submit" className="btnPrimary" disabled={loading}>

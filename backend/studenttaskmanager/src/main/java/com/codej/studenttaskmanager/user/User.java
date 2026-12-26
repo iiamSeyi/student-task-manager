@@ -35,4 +35,10 @@ public class User {
     private String role = "STUDENT";
 
     private List<String> courses = new ArrayList<>();
+
+    /** On only after the address was confirmed through an emailed link. */
+    private boolean dailyEmail;
+
+    /** ISO date of the last morning email, so a repeated job run does not send twice. */
+    private String lastDigestDay;
 }

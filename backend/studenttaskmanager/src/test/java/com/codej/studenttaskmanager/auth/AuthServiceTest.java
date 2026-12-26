@@ -45,7 +45,7 @@ class AuthServiceTest {
         });
         AuthResponse r = service.register(new RegisterRequest("Ada", "A@B.com", "password123"));
         assertThat(r.token()).isEqualTo("tok");
-        assertThat(r.user()).isEqualTo(new UserDto("u1", "Ada", "a@b.com", List.of()));
+        assertThat(r.user()).isEqualTo(new UserDto("u1", "Ada", "a@b.com", List.of(), false));
         verify(repo).save(argThat(u -> encoder.matches("password123", u.getPasswordHash())));
     }
 

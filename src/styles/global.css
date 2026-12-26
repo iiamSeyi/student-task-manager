@@ -626,3 +626,9 @@ a:hover {
 .sortRow .sectionHint {
   white-space: nowrap;
 }
+
+.fieldHint {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--textMuted);
+}

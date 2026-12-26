@@ -28,6 +28,18 @@ services:
           type: web
           name: student-task-manager
           envVarKey: RENDER_EXTERNAL_URL
+      # Morning email. Links in emails point at the site; without the other three, email stays off.
+      - key: APP_URL
+        fromService:
+          type: web
+          name: student-task-manager
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_SENDER
+        sync: false
+      - key: JOB_SECRET
+        sync: false
 
   - type: web
     name: student-task-manager

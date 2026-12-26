@@ -2,6 +2,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import Sidebar from "../components/Sidebar";
 import CourseSelect from "../components/CourseSelect";
+import ReminderSelect from "../components/ReminderSelect";
 import api from "../services/api";
 
 export default function EditTask() {
@@ -15,7 +16,8 @@ export default function EditTask() {
     description: '',
     dueDate: '',
     priority: 'Medium',
-    course: ''
+    course: '',
+    reminderChannel: 'None'
   });
 
   useEffect(() => {
@@ -29,7 +31,8 @@ export default function EditTask() {
           description: task.description || '',
           dueDate: task.dueDate || '',
           priority: task.priority || 'Medium',
-          course: task.course || ''
+          course: task.course || '',
+          reminderChannel: task.hasReminder ? task.reminderChannel || 'Email' : 'None'
         });
       })
       .catch((err) => {
@@ -43,6 +46,7 @@ export default function EditTask() {
     ...formData,
     dueDate: formData.dueDate || null,
     course: formData.course || null,
+    hasReminder: formData.reminderChannel !== 'None',
     ...extra
   });
 
@@ -185,6 +189,11 @@ export default function EditTask() {
               <CourseSelect
                 value={formData.course}
                 onChange={(course) => setFormData((prev) => ({ ...prev, course }))}
+              />
+
+              <ReminderSelect
+                value={formData.reminderChannel}
+                onChange={(reminderChannel) => setFormData((prev) => ({ ...prev, reminderChannel }))}
               />
 
               <div style={{ marginTop: 20, display: "flex", gap: 10 }}>

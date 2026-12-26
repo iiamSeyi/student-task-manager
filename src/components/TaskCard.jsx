@@ -1,6 +1,9 @@
 import { formatDueLabel } from "../utils/dates";
+import { useAuth } from "../context/AuthContext";
 
 export default function TaskCard({ task, onEdit, rank, reason }) {
+  const { user } = useAuth();
+  const emailed = user?.dailyEmail && task.hasReminder && (task.reminderChannel ?? "Email") === "Email";
   const priorityClass =
     task.priority === "High"
       ? "badge badgeHigh"
@@ -43,7 +46,7 @@ export default function TaskCard({ task, onEdit, rank, reason }) {
             <span>Due <span className="badge badgePending">Pending date</span></span>
           )}
         </span>
-        {task.hasReminder && <span className="taskCardBell">Reminder on</span>}
+        {emailed && <span className="taskCardBell">In morning email</span>}
       </div>
     </article>
   );

@@ -8,6 +8,7 @@ import Dashboard from "./pages/Dashboard";
 import CreateTask from "./pages/CreateTask";
 import EditTask from "./pages/EditTask";
 import Settings from "./pages/Settings";
+import EmailLink from "./pages/EmailLink";
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/email" element={<EmailLink />} />
         <Route
           path="/dashboard"
           element={

@@ -1,0 +1,32 @@
+name: Morning email
+
+# Wakes the sleeping API and tells it to send the morning emails. GitHub can start scheduled jobs late or
+# skip one, so there is a second run; the API emails each person at most once a day.
+on:
+  schedule:
+    - cron: "17 11 * * *" # 7:17 AM New York in summer, 6:17 AM in winter
+    - cron: "17 13 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: morning-email
+
+jobs:
+  send:
+    if: github.repository == 'iiamSeyi/student-task-manager'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Send the morning emails
+        env:
+          API_URL: https://student-task-manager-api-xy9z.onrender.com
+          JOB_SECRET: ${{ secrets.JOB_SECRET }}
+        run: |
+          if [ -z "$JOB_SECRET" ]; then
+            echo "::warning::The JOB_SECRET repository secret is not set, so no emails were sent."
+            exit 0
+          fi
+          curl --silent --show-error --fail-with-body --max-time 180 \
+            --retry 4 --retry-delay 20 --retry-all-errors \
+            --request POST --header "X-Job-Secret: $JOB_SECRET" "$API_URL/api/jobs/daily-email"

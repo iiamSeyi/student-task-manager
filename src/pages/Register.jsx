@@ -58,7 +58,7 @@ export default function Register() {
       <div className="authCard card">
         <h2 className="pageTitle">Create account</h2>
         <p className="pageSubtitle">
-          Use your university email so reminders stay in sync with school work
+          Use an email you check, so your morning reminders can reach you
         </p>
 
         {error && (

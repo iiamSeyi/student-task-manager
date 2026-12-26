@@ -56,6 +56,10 @@ const api = {
     request("/users/me/password", { method: "PUT", body: { currentPassword, newPassword } }),
   deleteAccount: (password) => request("/users/me/delete", { method: "POST", body: { password } }),
 
+  requestDailyEmail: () => request("/users/me/daily-email", { method: "POST" }),
+  stopDailyEmail: () => request("/users/me/daily-email", { method: "DELETE" }),
+  useEmailLink: (token) => request("/email-links", { method: "POST", body: { token }, auth: false }),
+
   // Best effort: starts a sleeping API host, and the result does not matter.
   wake: () => fetch(API_BASE_URL.replace(/\/api$/, "/")).catch(() => {}),
 

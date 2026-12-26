@@ -12,7 +12,8 @@ This repository started as a **COSC412** class project (Sprint 2) and now contai
 > - JWT authentication with per-user data isolation
 > - deterministic deadline/priority scoring, re-ranked by the Claude API with schema-validated output and automatic fallback
 > - AI-generated weekly study schedules with strict validation and a greedy fallback scheduler
-> - 156 backend tests (JUnit/Mockito) and 24 frontend tests (Vitest)
+> - 173 backend tests (JUnit/Mockito) and 26 frontend tests (Vitest)
+> - an opt-in morning email of due tasks, confirmed by link and triggered by a scheduled GitHub Actions workflow
 >
 > Team credits above refer to the original project.
 
@@ -74,6 +75,11 @@ Backend (`backend/studenttaskmanager/.env`, see `.env.example`):
 | `PORT` | no | `8080` | Port the API listens on. |
 | `AI_DAILY_LIMIT_PER_USER` | no | `20` | Claude calls one user may trigger per day. |
 | `AI_DAILY_LIMIT_TOTAL` | no | `100` | Claude calls allowed per day across all users. |
+| `BREVO_API_KEY` | no | empty | Brevo API key. The morning email is off without it and `MAIL_SENDER`. |
+| `MAIL_SENDER` | no | empty | Sender address, verified in Brevo. |
+| `APP_URL` | no | `http://localhost:5173` | Site address used for links in emails. |
+| `JOB_SECRET` | no | empty | Secret for `/jobs/daily-email`, which rejects every call while this is unset. |
+| `MAIL_DAILY_LIMIT` | no | `250` | Emails allowed per day across all users. |
 
 Frontend (optional, e.g. in a root `.env.local`): `VITE_API_URL`, default `http://localhost:8080/api`.
 
@@ -105,11 +111,11 @@ If AI mode shows "rules" unexpectedly, check the backend log for a `WARN` line (
 npm test
 ```
 
-Currently 156 backend tests and 24 frontend tests. No test calls the real Anthropic API or needs a running MongoDB. (The backend test log may print MongoDB "connection refused" monitor noise from the Spring test contexts; it is harmless.)
+Currently 173 backend tests and 26 frontend tests. No test calls the real Anthropic API, sends email or needs a running MongoDB. (The backend test log may print MongoDB "connection refused" monitor noise from the Spring test contexts; it is harmless.)
 
 ## API
 
-Base URL `http://localhost:8080/api`. Everything except `/auth/*` requires `Authorization: Bearer <token>` (JWT, HS256, 24 h expiry) and only ever touches the caller's own data. Errors are JSON: `{ "error": "<code>", "message": "..." }`.
+Base URL `http://localhost:8080/api`. Everything marked "yes" under Auth requires `Authorization: Bearer <token>` (JWT, HS256, 24 h expiry) and only ever touches the caller's own data. Errors are JSON: `{ "error": "<code>", "message": "..." }`.
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
@@ -120,6 +126,10 @@ Base URL `http://localhost:8080/api`. Everything except `/auth/*` requires `Auth
 | PUT | `/users/me/courses` | yes | Replace the saved course list (up to 30 names of 50 characters). |
 | PUT | `/users/me/password` | yes | Change the password; needs `currentPassword` (`400 invalid_password` if wrong). |
 | POST | `/users/me/delete` | yes | Delete the account, its tasks and its schedule; needs `password`. |
+| POST | `/users/me/daily-email` | yes | Email a confirmation link for the morning email (`429` after 3 a day, `503` if email is not set up). |
+| DELETE | `/users/me/daily-email` | yes | Turn the morning email off. |
+| POST | `/email-links` | no | Use a confirm or unsubscribe `token` from an email (`400 invalid_link` if altered or expired). |
+| POST | `/jobs/daily-email` | `X-Job-Secret` | Send today's morning emails; returns counts, `502` if any failed. |
 | GET | `/tasks` | yes | List the user's tasks. |
 | GET | `/tasks/{id}` | yes | Get one task (`404` if it is not yours). |
 | POST | `/tasks` | yes | Create a task. |
@@ -162,6 +172,14 @@ A task due on day D counts as due through the end of D, so "due today" is not ov
 - **AI path:** Claude plans the sessions (structured output) and the result is accepted only if every session is for one of the user's open tasks, falls inside the 7-day window and not after the task's due date (an overdue task only on today), starts and ends between 07:00 and 23:00 with a strict `HH:mm` time, lasts 30 to 180 minutes, does not overlap another session that day, and each day's total stays within `hoursPerDay`.
 - **Greedy fallback** (`"source": "rules"`; used with no key, on error or on invalid output): walk the tasks in rank order and give each two 1-hour blocks, or one block if it is due within a day, on the earliest day on or before its due date with room (overdue tasks: today only). Days fill from 18:00 up to `hoursPerDay` hours (the start moves earlier only when `hoursPerDay` is above 5, to end by 23:00). Tasks that do not fit are left out.
 
+## Morning email
+
+Users turn this on in Settings. They get a confirmation link first, so nobody can subscribe an address they do not own. After that, they get one email on mornings when an open task with an email reminder is due today, due tomorrow, or up to 7 days overdue. Every email has a link to stop it. Links are signed (HMAC-SHA256) rather than stored: confirmation links last 24 hours, unsubscribe links a year.
+
+The free API sleeps, so it cannot run its own timer. [`daily-email.yml`](.github/workflows/daily-email.yml) calls `/api/jobs/daily-email` twice each morning. Each user is claimed atomically in MongoDB for the day before their email is sent, so repeated or overlapping runs do not send twice, and a failed send is released for the retry. GitHub may start scheduled jobs late, and it turns them off after 60 days without repository activity.
+
+**Possible extensions:** text messages (needs a paid provider) and app notifications. Both appear in the task form as disabled options.
+
 ## Deploying to Render
 
 [`render.yaml`](render.yaml) defines a free Docker web service for the API and a free static site for the frontend. The database is MongoDB Atlas.
@@ -170,6 +188,8 @@ A task due on day D counts as due through the end of D, so "due today" is not ov
 2. Enter `MONGODB_URI` (your Atlas connection string) and `ANTHROPIC_API_KEY` when asked. Render generates `JWT_SECRET` and links the two services' URLs.
 3. In Atlas, under **Network Access**, allow the API service's outbound IP ranges (shown under **Connect > Outbound** on its Render page).
 4. Set a monthly spend limit in the Claude Console. The daily limits above cap the number of calls, not their cost.
+
+5. Optional, for the morning email: verify a sender and create an API key in Brevo, then set `BREVO_API_KEY`, `MAIL_SENDER` and `JOB_SECRET` (a long random value) on the API service. Add the same `JOB_SECRET` under **Settings > Secrets and variables > Actions** on GitHub. In a fork, also change the repository name and `API_URL` in the workflow.
 
 The free API service sleeps after 15 minutes without traffic, so the next request takes a minute or more while it starts. "Today" follows the `TZ` value in `render.yaml` (`America/New_York`).
 

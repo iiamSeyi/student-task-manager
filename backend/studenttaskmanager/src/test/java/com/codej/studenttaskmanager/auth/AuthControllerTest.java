@@ -34,7 +34,7 @@ class AuthControllerTest {
     @Test
     void registerReturns201WithTokenAndUser() throws Exception {
         when(authService.register(any())).thenReturn(
-                new AuthResponse("tok", new UserDto("u1", "Ada", "a@b.com", List.of())));
+                new AuthResponse("tok", new UserDto("u1", "Ada", "a@b.com", List.of(), false)));
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(VALID))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.token").value("tok"))
