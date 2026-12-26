@@ -1,5 +1,7 @@
 # Student Task Manager - CODE-J
 
+[![CI](https://github.com/iiamSeyi/student-task-manager/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/iiamSeyi/student-task-manager/actions/workflows/ci.yml)
+
 **Live demo:** https://student-task-manager-3dce.onrender.com (free hosting, so the first login can take about a minute)
 
 Erik Voronov, Oluwaseyi Salisu, Jesica Sarah, Chase Rebstock, Defne Serhatli
@@ -110,6 +112,8 @@ If AI mode shows "rules" unexpectedly, check the backend log for a `WARN` line (
 # frontend (from the repo root)
 npm test
 ```
+
+GitHub Actions runs both suites, plus lint and the production build, on every push and pull request ([`ci.yml`](.github/workflows/ci.yml)).
 
 Currently 182 backend tests and 26 frontend tests. No test calls the real Anthropic API, sends email or needs a running MongoDB. (The backend test log may print MongoDB "connection refused" monitor noise from the Spring test contexts; it is harmless.)
 

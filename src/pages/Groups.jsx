@@ -21,7 +21,7 @@ export default function Groups() {
     try {
       const data = await api.getGroups();
       setGroups(data);
-    } catch (err) {
+    } catch {
       setError('Failed to load groups');
     } finally {
       setLoading(false);
@@ -48,7 +48,7 @@ export default function Groups() {
       });
       setGroups([...groups, newGroup]);
       setFormData({ name: '', description: '', emails: '' });
-    } catch (err) {
+    } catch {
       setError('Failed to create group. Please try again.');
     }
   };
