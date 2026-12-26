@@ -34,7 +34,7 @@ export default function Login() {
       <div className="authCard card">
         <h2 className="pageTitle">Welcome back</h2>
         <p className="pageSubtitle">
-          Log in with your university email to view your tasks and schedule
+          Log in with your email to view your tasks and schedule
         </p>
 
         {error && (
@@ -56,7 +56,7 @@ export default function Login() {
             <input 
               className="inputField" 
               type="email" 
-              placeholder="you@school.edu" 
+              placeholder="you@example.com" 
               required 
               value={email}
               onChange={(e) => setEmail(e.target.value)}

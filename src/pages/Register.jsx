@@ -89,12 +89,12 @@ export default function Register() {
           </label>
 
           <label className="fieldLabel">
-            University email
+            Email
             <input 
               className="inputField" 
               type="email" 
               name="email"
-              placeholder="you@school.edu" 
+              placeholder="you@example.com" 
               required 
               value={formData.email}
               onChange={handleChange}
