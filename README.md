@@ -9,7 +9,7 @@ This repository started as a **COSC412** class project (Sprint 2) and now contai
 > - JWT authentication with per-user data isolation
 > - deterministic deadline/priority scoring, re-ranked by the Claude API with schema-validated output and automatic fallback
 > - AI-generated weekly study schedules with strict validation and a greedy fallback scheduler
-> - 136 backend tests (JUnit/Mockito) and 13 frontend tests (Vitest)
+> - 146 backend tests (JUnit/Mockito) and 13 frontend tests (Vitest)
 >
 > Team credits above refer to the original project.
 
@@ -68,6 +68,9 @@ Backend (`backend/studenttaskmanager/.env`, see `.env.example`):
 | `JWT_SECRET` | **yes** | none | HS256 signing secret, at least 32 bytes. |
 | `ANTHROPIC_API_KEY` | no | empty | Enables AI mode. Without it the app uses rules mode. |
 | `CORS_ALLOWED_ORIGINS` | no | `http://localhost:5173` | Comma-separated browser origins allowed to call `/api/**`. |
+| `PORT` | no | `8080` | Port the API listens on. |
+| `AI_DAILY_LIMIT_PER_USER` | no | `20` | Claude calls one user may trigger per day. |
+| `AI_DAILY_LIMIT_TOTAL` | no | `100` | Claude calls allowed per day across all users. |
 
 Frontend (optional, e.g. in a root `.env.local`): `VITE_API_URL`, default `http://localhost:8080/api`.
 
@@ -99,7 +102,7 @@ If AI mode shows "rules" unexpectedly, check the backend log for a `WARN` line (
 npm test
 ```
 
-Currently 134 backend tests and 13 frontend tests. No test calls the real Anthropic API or needs a running MongoDB. (The backend test log may print MongoDB "connection refused" monitor noise from the Spring test contexts; it is harmless.)
+Currently 146 backend tests and 13 frontend tests. No test calls the real Anthropic API or needs a running MongoDB. (The backend test log may print MongoDB "connection refused" monitor noise from the Spring test contexts; it is harmless.)
 
 ## API
 
@@ -139,9 +142,11 @@ A task due on day D counts as due through the end of D, so "due today" is not ov
 
 **3. Validation.** The model's answer is accepted only if it contains every task id exactly once, no unknown ids, ranks that are exactly 1..N, and a reason of 1 to 200 characters. Anything else is discarded.
 
-**4. Fallback to rules.** The response is the formula ranking with `"source": "rules"` when: no API key is set, AI is disabled (`taskmanager.ai.enabled=false`), the call times out or errors, the model refuses, its output fails validation, or the user has more than 50 open tasks (the AI is skipped entirely). The reason is logged at WARN without task content. With zero open tasks the result is an empty list and the AI is not called.
+**4. Fallback to rules.** The response is the formula ranking with `"source": "rules"` when: no API key is set, AI is disabled (`taskmanager.ai.enabled=false`), the call times out or errors, the model refuses, its output fails validation, the daily AI call limit is reached, or the user has more than 50 open tasks (the AI is skipped entirely). The reason is logged at WARN without task content. With zero open tasks the result is an empty list and the AI is not called.
 
 **5. Caching.** Only AI results are cached, in memory, keyed by user + today's date + each ranked task's id and last-updated time, for 24 hours (max 1000 entries). An unchanged list does not re-call the AI; editing a task or a new day does. Rules results are recomputed every time, so a temporary AI outage is retried on the next request.
+
+**6. Daily limits.** Each ranking or schedule sent to Claude counts against a per-user and a total daily limit, including calls that fail. Cached results do not count. The counts are stored in MongoDB (`ai_usage`) so a restart does not reset them, and MongoDB deletes them after about two days. If the count cannot be read, the AI is skipped.
 
 ### Study schedule
 
@@ -149,6 +154,17 @@ A task due on day D counts as due through the end of D, so "due today" is not ov
 
 - **AI path:** Claude plans the sessions (structured output) and the result is accepted only if every session is for one of the user's open tasks, falls inside the 7-day window and not after the task's due date (an overdue task only on today), starts and ends between 07:00 and 23:00 with a strict `HH:mm` time, lasts 30 to 180 minutes, does not overlap another session that day, and each day's total stays within `hoursPerDay`.
 - **Greedy fallback** (`"source": "rules"`; used with no key, on error or on invalid output): walk the tasks in rank order and give each two 1-hour blocks, or one block if it is due within a day, on the earliest day on or before its due date with room (overdue tasks: today only). Days fill from 18:00 up to `hoursPerDay` hours (the start moves earlier only when `hoursPerDay` is above 5, to end by 23:00). Tasks that do not fit are left out.
+
+## Deploying to Render
+
+[`render.yaml`](render.yaml) defines a free Docker web service for the API and a free static site for the frontend. The database is MongoDB Atlas.
+
+1. In the Render Dashboard, choose **New > Blueprint** and select this repository.
+2. Enter `MONGODB_URI` (your Atlas connection string) and `ANTHROPIC_API_KEY` when asked. Render generates `JWT_SECRET` and links the two services' URLs.
+3. In Atlas, under **Network Access**, allow the API service's outbound IP ranges (shown under **Connect > Outbound** on its Render page).
+4. Set a monthly spend limit in the Claude Console. The daily limits above cap the number of calls, not their cost.
+
+The free API service sleeps after 15 minutes without traffic, so the next request takes a minute or more while it starts. "Today" follows the `TZ` value in `render.yaml` (`America/New_York`).
 
 ## Security note
 

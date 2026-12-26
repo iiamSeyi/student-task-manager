@@ -4,12 +4,14 @@ import static com.codej.studenttaskmanager.task.Priority.HIGH;
 import static com.codej.studenttaskmanager.task.Priority.LOW;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.codej.studenttaskmanager.ai.AiCallLimiter;
 import com.codej.studenttaskmanager.task.Priority;
 import com.codej.studenttaskmanager.task.Task;
 import com.codej.studenttaskmanager.task.TaskService;
@@ -30,6 +32,7 @@ class PrioritizationServiceTest {
 
     private TaskService taskService;
     private AiPrioritizer ai;
+    private AiCallLimiter limiter;
     private RuleBasedScorer scorer;
     private PrioritizationService service;
 
@@ -37,8 +40,10 @@ class PrioritizationServiceTest {
     void setUp() {
         taskService = mock(TaskService.class);
         ai = mock(AiPrioritizer.class);
+        limiter = mock(AiCallLimiter.class);
+        when(limiter.tryAcquire(anyString())).thenReturn(true);
         scorer = new RuleBasedScorer(clock);
-        service = new PrioritizationService(taskService, scorer, ai, new RankingCache(), clock);
+        service = new PrioritizationService(taskService, scorer, ai, new RankingCache(), limiter, clock);
     }
 
     private Task task(String id, Priority p, LocalDate due, Instant updated) {
@@ -87,6 +92,29 @@ class PrioritizationServiceTest {
         assertThat(r.tasks()).extracting(RankedTask::reason)
                 .containsExactlyElementsOf(expected.stream().map(ScoredTask::reason).toList());
         assertThat(r.tasks().get(0).reason()).isEqualTo("Due today · High priority");
+    }
+
+    @Test
+    void overTheDailyLimitUsesRulesWithoutCallingAi() {
+        when(taskService.openTasks("u1")).thenReturn(twoTasks());
+        when(limiter.tryAcquire("u1")).thenReturn(false);
+
+        PrioritizedResponse r = service.prioritize("u1");
+
+        assertThat(r.source()).isEqualTo(RankingSource.RULES);
+        assertThat(r.tasks()).hasSize(2);
+        verify(ai, never()).rerank(any(), any());
+    }
+
+    @Test
+    void cachedResultsDoNotUseTheDailyLimit() {
+        when(taskService.openTasks("u1")).thenReturn(twoTasks());
+        when(ai.rerank(any(), any())).thenReturn(Optional.of(aiOrder()));
+
+        service.prioritize("u1");
+        service.prioritize("u1");
+
+        verify(limiter, times(1)).tryAcquire("u1");
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.codej.studenttaskmanager.priority;
 
+import com.codej.studenttaskmanager.ai.AiCallLimiter;
 import com.codej.studenttaskmanager.task.Task;
 import com.codej.studenttaskmanager.task.TaskService;
 import java.time.Clock;
@@ -22,14 +23,16 @@ public class PrioritizationService {
     private final RuleBasedScorer scorer;
     private final AiPrioritizer ai;
     private final RankingCache cache;
+    private final AiCallLimiter limiter;
     private final Clock clock;
 
     public PrioritizationService(TaskService taskService, RuleBasedScorer scorer, AiPrioritizer ai,
-            RankingCache cache, Clock clock) {
+            RankingCache cache, AiCallLimiter limiter, Clock clock) {
         this.taskService = taskService;
         this.scorer = scorer;
         this.ai = ai;
         this.cache = cache;
+        this.limiter = limiter;
         this.clock = clock;
     }
 
@@ -48,7 +51,8 @@ public class PrioritizationService {
         if (cached.isPresent()) {
             return cached.get();
         }
-        Optional<List<AiRanking>> aiResult = ai.rerank(baseline, today);
+        Optional<List<AiRanking>> aiResult = limiter.tryAcquire(userId)
+                ? ai.rerank(baseline, today) : Optional.empty();
         if (aiResult.isEmpty()) {
             return rules(baseline);
         }

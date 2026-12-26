@@ -1,5 +1,6 @@
 package com.codej.studenttaskmanager.schedule;
 
+import com.codej.studenttaskmanager.ai.AiCallLimiter;
 import com.codej.studenttaskmanager.common.NotFoundException;
 import com.codej.studenttaskmanager.priority.PrioritizationService;
 import com.codej.studenttaskmanager.priority.RankedTask;
@@ -27,15 +28,17 @@ public class ScheduleService {
     private final PrioritizationService prioritization;
     private final GreedyScheduler greedy;
     private final AiScheduler ai;
+    private final AiCallLimiter limiter;
     private final TaskService taskService;
     private final ScheduleRepository repository;
     private final Clock clock;
 
     public ScheduleService(PrioritizationService prioritization, GreedyScheduler greedy, AiScheduler ai,
-            TaskService taskService, ScheduleRepository repository, Clock clock) {
+            AiCallLimiter limiter, TaskService taskService, ScheduleRepository repository, Clock clock) {
         this.prioritization = prioritization;
         this.greedy = greedy;
         this.ai = ai;
+        this.limiter = limiter;
         this.taskService = taskService;
         this.repository = repository;
         this.clock = clock;
@@ -44,8 +47,10 @@ public class ScheduleService {
     public ScheduleResponse generate(String userId, int hoursPerDay) {
         LocalDate today = LocalDate.now(clock);
         List<RankedTask> ranked = prioritization.prioritize(userId).tasks();
-        Optional<List<StudySession>> planned = ai.plan(
-                ranked.subList(0, Math.min(ranked.size(), PrioritizationService.AI_MAX_TASKS)), today, hoursPerDay);
+        Optional<List<StudySession>> planned = !ranked.isEmpty() && limiter.tryAcquire(userId)
+                ? ai.plan(ranked.subList(0, Math.min(ranked.size(), PrioritizationService.AI_MAX_TASKS)), today,
+                        hoursPerDay)
+                : Optional.empty();
         RankingSource source = planned.isPresent() ? RankingSource.AI : RankingSource.RULES;
         List<StudySession> sessions = planned.orElseGet(() -> greedy.allocate(ranked, hoursPerDay));
 

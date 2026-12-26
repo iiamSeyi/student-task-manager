@@ -12,14 +12,14 @@ class AnthropicClaudeGatewayTest {
 
     @Test
     void disabledWhenFlagIsOff() {
-        var gw = new AnthropicClaudeGateway(new AiProperties(false, "key", "m", 5));
+        var gw = new AnthropicClaudeGateway(new AiProperties(false, "key", "m", 5, 20, 100));
         assertThat(gw.isEnabled()).isFalse();
     }
 
     @Test
     void disabledWhenKeyBlank() {
-        assertThat(new AnthropicClaudeGateway(new AiProperties(true, "  ", "m", 5)).isEnabled()).isFalse();
-        assertThat(new AnthropicClaudeGateway(new AiProperties(true, null, "m", 5)).isEnabled()).isFalse();
+        assertThat(new AnthropicClaudeGateway(new AiProperties(true, "  ", "m", 5, 20, 100)).isEnabled()).isFalse();
+        assertThat(new AnthropicClaudeGateway(new AiProperties(true, null, "m", 5, 20, 100)).isEnabled()).isFalse();
     }
 
     @Test
@@ -37,7 +37,7 @@ class AnthropicClaudeGatewayTest {
 
     @Test
     void completeThrowsWhenDisabled() {
-        var gw = new AnthropicClaudeGateway(new AiProperties(false, "", "m", 5));
+        var gw = new AnthropicClaudeGateway(new AiProperties(false, "", "m", 5, 20, 100));
         assertThatThrownBy(() -> gw.complete("s", "u", AiRankingResponse.class))
                 .isInstanceOf(AiUnavailableException.class);
     }

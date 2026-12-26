@@ -6,9 +6,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.codej.studenttaskmanager.ai.AiCallLimiter;
 import com.codej.studenttaskmanager.common.NotFoundException;
 import com.codej.studenttaskmanager.priority.PrioritizationService;
 import com.codej.studenttaskmanager.priority.PrioritizedResponse;
@@ -34,6 +36,7 @@ class ScheduleServiceTest {
     PrioritizationService prioritization = mock(PrioritizationService.class);
     GreedyScheduler greedy = mock(GreedyScheduler.class);
     AiScheduler ai = mock(AiScheduler.class);
+    AiCallLimiter limiter = mock(AiCallLimiter.class);
     TaskService tasks = mock(TaskService.class);
     ScheduleRepository repo = mock(ScheduleRepository.class);
     Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
@@ -43,7 +46,8 @@ class ScheduleServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ScheduleService(prioritization, greedy, ai, tasks, repo, clock);
+        service = new ScheduleService(prioritization, greedy, ai, limiter, tasks, repo, clock);
+        when(limiter.tryAcquire("u1")).thenReturn(true);
         Task a = Task.builder().id("a").title("A").build();
         ranked = List.of(new RankedTask(a, 1, 50, "r"));
         when(prioritization.prioritize("u1"))
@@ -83,6 +87,30 @@ class ScheduleServiceTest {
         assertThat(saved.getValue().getWindowStart()).isEqualTo(TODAY);
         assertThat(saved.getValue().getHoursPerDay()).isEqualTo(3);
         assertThat(saved.getValue().getSessions()).isEqualTo(planned);
+    }
+
+    @Test
+    void overTheDailyLimitUsesGreedyWithoutCallingAi() {
+        when(limiter.tryAcquire("u1")).thenReturn(false);
+        when(greedy.allocate(ranked, 2)).thenReturn(List.of(session("a", TODAY, "18:00")));
+        when(repo.findByUserId("u1")).thenReturn(Optional.empty());
+
+        ScheduleResponse r = service.generate("u1", 2);
+
+        assertThat(r.source()).isEqualTo(RankingSource.RULES);
+        verify(ai, never()).plan(any(), any(), anyInt());
+    }
+
+    @Test
+    void withNoTasksTheDailyLimitIsNotUsed() {
+        when(prioritization.prioritize("u1"))
+                .thenReturn(new PrioritizedResponse(RankingSource.RULES, NOW, List.of()));
+        when(greedy.allocate(List.of(), 2)).thenReturn(List.of());
+        when(repo.findByUserId("u1")).thenReturn(Optional.empty());
+
+        service.generate("u1", 2);
+
+        verify(limiter, never()).tryAcquire(any());
     }
 
     @Test
