@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -44,7 +45,7 @@ class AuthServiceTest {
         });
         AuthResponse r = service.register(new RegisterRequest("Ada", "A@B.com", "password123"));
         assertThat(r.token()).isEqualTo("tok");
-        assertThat(r.user()).isEqualTo(new UserDto("u1", "Ada", "a@b.com"));
+        assertThat(r.user()).isEqualTo(new UserDto("u1", "Ada", "a@b.com", List.of()));
         verify(repo).save(argThat(u -> encoder.matches("password123", u.getPasswordHash())));
     }
 

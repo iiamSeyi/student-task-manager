@@ -1,4 +1,7 @@
 # Student Task Manager - CODE-J
+
+**Live demo:** https://student-task-manager-3dce.onrender.com (free hosting, so the first login can take about a minute)
+
 Erik Voronov, Oluwaseyi Salisu, Jesica Sarah, Chase Rebstock, Defne Serhatli
 
 ## Project Overview
@@ -9,7 +12,7 @@ This repository started as a **COSC412** class project (Sprint 2) and now contai
 > - JWT authentication with per-user data isolation
 > - deterministic deadline/priority scoring, re-ranked by the Claude API with schema-validated output and automatic fallback
 > - AI-generated weekly study schedules with strict validation and a greedy fallback scheduler
-> - 146 backend tests (JUnit/Mockito) and 13 frontend tests (Vitest)
+> - 156 backend tests (JUnit/Mockito) and 24 frontend tests (Vitest)
 >
 > Team credits above refer to the original project.
 
@@ -102,7 +105,7 @@ If AI mode shows "rules" unexpectedly, check the backend log for a `WARN` line (
 npm test
 ```
 
-Currently 146 backend tests and 13 frontend tests. No test calls the real Anthropic API or needs a running MongoDB. (The backend test log may print MongoDB "connection refused" monitor noise from the Spring test contexts; it is harmless.)
+Currently 156 backend tests and 24 frontend tests. No test calls the real Anthropic API or needs a running MongoDB. (The backend test log may print MongoDB "connection refused" monitor noise from the Spring test contexts; it is harmless.)
 
 ## API
 
@@ -112,7 +115,11 @@ Base URL `http://localhost:8080/api`. Everything except `/auth/*` requires `Auth
 |---|---|---|---|
 | POST | `/auth/register` | no | Create an account (`name`, `email`, `password` of 8+ characters); returns `201` with `{token, user}`, `409` for a duplicate email. |
 | POST | `/auth/login` | no | Log in with `email` and `password`; returns `{token, user}`, `401` on bad credentials. |
-| GET | `/users/me` | yes | The current user's profile. |
+| GET | `/users/me` | yes | The current user's profile and saved courses. |
+| PUT | `/users/me` | yes | Change the display name. |
+| PUT | `/users/me/courses` | yes | Replace the saved course list (up to 30 names of 50 characters). |
+| PUT | `/users/me/password` | yes | Change the password; needs `currentPassword` (`400 invalid_password` if wrong). |
+| POST | `/users/me/delete` | yes | Delete the account, its tasks and its schedule; needs `password`. |
 | GET | `/tasks` | yes | List the user's tasks. |
 | GET | `/tasks/{id}` | yes | Get one task (`404` if it is not yours). |
 | POST | `/tasks` | yes | Create a task. |

@@ -1,6 +1,8 @@
 package com.codej.studenttaskmanager.user;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
@@ -31,4 +33,6 @@ public class User {
     private Instant createdAt;
 
     private String role = "STUDENT";
+
+    private List<String> courses = new ArrayList<>();
 }

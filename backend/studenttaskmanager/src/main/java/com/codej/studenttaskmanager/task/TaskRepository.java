@@ -12,4 +12,6 @@ public interface TaskRepository extends MongoRepository<Task, String> {
     Optional<Task> findByIdAndOwnerId(String id, String ownerId);
 
     List<Task> findByOwnerIdAndCompletedFalse(String ownerId);
+
+    void deleteByOwnerId(String ownerId);
 }

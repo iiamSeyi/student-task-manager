@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Size;
 public record TaskRequest(
         @NotBlank @Size(max = 200) String title,
         @Size(max = 2000) String description,
-        String course,
+        @Size(max = 100) String course,
         LocalDate dueDate,
         @NotNull Priority priority,
         Boolean hasReminder,

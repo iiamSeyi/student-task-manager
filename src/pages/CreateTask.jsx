@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
+import CourseSelect from "../components/CourseSelect";
 import { useTasks } from "../hooks/useTasks";
 
 export default function CreateTask() {
@@ -11,7 +12,6 @@ export default function CreateTask() {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    taskType: 'personal',
     course: '',
     dueDate: '',
     priority: 'Medium',
@@ -35,7 +35,7 @@ export default function CreateTask() {
       await createTask({
         title: formData.title,
         description: formData.description,
-        course: formData.taskType === 'course' ? formData.course : null,
+        course: formData.course || null,
         dueDate: formData.dueDate || null,
         priority: formData.priority,
         hasReminder: formData.hasReminder,
@@ -108,39 +108,10 @@ export default function CreateTask() {
                 />
               </label>
 
-              <div className="formRow">
-                <div>
-                  <label className="fieldLabel">
-                    Task type
-                    <select 
-                      className="selectField" 
-                      name="taskType"
-                      value={formData.taskType}
-                      onChange={handleChange}
-                    >
-                      <option value="personal">Personal</option>
-                      <option value="course">Course linked</option>
-                    </select>
-                  </label>
-                </div>
-                <div>
-                  <label className="fieldLabel">
-                    Course
-                    <select 
-                      className="selectField" 
-                      name="course"
-                      value={formData.course}
-                      onChange={handleChange}
-                      disabled={formData.taskType === 'personal'}
-                    >
-                      <option value="">Select course</option>
-                      <option value="COSC 412">COSC 412</option>
-                      <option value="COSC 350">COSC 350</option>
-                      <option value="MATH 263">MATH 263</option>
-                    </select>
-                  </label>
-                </div>
-              </div>
+              <CourseSelect
+                value={formData.course}
+                onChange={(course) => setFormData((prev) => ({ ...prev, course }))}
+              />
 
               <div className="formRow">
                 <div>

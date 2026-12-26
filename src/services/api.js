@@ -49,6 +49,16 @@ const api = {
     request("/auth/login", { method: "POST", body: { email, password }, auth: false }),
   getMe: () => request("/users/me"),
 
+  // Account
+  updateName: (name) => request("/users/me", { method: "PUT", body: { name } }),
+  updateCourses: (courses) => request("/users/me/courses", { method: "PUT", body: { courses } }),
+  changePassword: (currentPassword, newPassword) =>
+    request("/users/me/password", { method: "PUT", body: { currentPassword, newPassword } }),
+  deleteAccount: (password) => request("/users/me/delete", { method: "POST", body: { password } }),
+
+  // Best effort: starts a sleeping API host, and the result does not matter.
+  wake: () => fetch(API_BASE_URL.replace(/\/api$/, "/")).catch(() => {}),
+
   // Tasks
   getTasks: () => request("/tasks"),
   getTask: (id) => request(`/tasks/${id}`),

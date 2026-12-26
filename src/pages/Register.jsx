@@ -145,7 +145,7 @@ export default function Register() {
 
         <p style={{ marginTop: 16, fontSize: 13 }}>
           Already have an account?{" "}
-          <Link to="/">
+          <Link to="/login">
             Log in
           </Link>
         </p>

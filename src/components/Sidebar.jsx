@@ -21,12 +21,6 @@ export default function Sidebar() {
         <NavLink to="/create" className="sidebarLink">
           Create Task
         </NavLink>
-        <NavLink to="/groups" className="sidebarLink">
-          Groups
-        </NavLink>
-        <NavLink to="/import" className="sidebarLink">
-          Import Syllabus
-        </NavLink>
         <NavLink to="/settings" className="sidebarLink">
           Settings
         </NavLink>
@@ -34,7 +28,7 @@ export default function Sidebar() {
 
       <div className="sidebarFooter">
         <div className="sidebarUserName">Logged in as {user?.name || 'User'}</div>
-        <button className="btnGhost" style={{ width: "100%", marginTop: 8 }} onClick={logout}>
+        <button className="sidebarLogout" onClick={logout}>
           Log out
         </button>
       </div>

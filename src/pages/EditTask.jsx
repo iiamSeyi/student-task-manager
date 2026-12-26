@@ -1,6 +1,7 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import Sidebar from "../components/Sidebar";
+import CourseSelect from "../components/CourseSelect";
 import api from "../services/api";
 
 export default function EditTask() {
@@ -181,25 +182,10 @@ export default function EditTask() {
                 </div>
               </div>
 
-              <label className="fieldLabel">
-                Course
-                <select 
-                  className="selectField" 
-                  name="course"
-                  value={formData.course}
-                  onChange={handleChange}
-                >
-                  <option value="">No course</option>
-                  <option value="COSC 412">COSC 412</option>
-                  <option value="COSC 350">COSC 350</option>
-                  <option value="MATH 263">MATH 263</option>
-                </select>
-              </label>
-
-              <p className="sectionHint" style={{ marginTop: 8 }}>
-                If this new date conflicts with an existing calendar block, the
-                system will show an error message when backend is connected
-              </p>
+              <CourseSelect
+                value={formData.course}
+                onChange={(course) => setFormData((prev) => ({ ...prev, course }))}
+              />
 
               <div style={{ marginTop: 20, display: "flex", gap: 10 }}>
                 <button type="submit" className="btnPrimary" disabled={loading}>

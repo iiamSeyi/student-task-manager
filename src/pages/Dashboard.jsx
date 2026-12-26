@@ -13,7 +13,6 @@ const FILTERS = [
   ["all", "All tasks"],
   ["personal", "Personal"],
   ["course", "Course"],
-  ["shared", "Shared"],
 ];
 
 export default function Dashboard() {

@@ -18,13 +18,17 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.codej.studenttaskmanager.common.GlobalExceptionHandler;
 import com.codej.studenttaskmanager.config.JwtConfig;
 import com.codej.studenttaskmanager.config.SecurityConfig;
+import com.codej.studenttaskmanager.schedule.ScheduleRepository;
+import com.codej.studenttaskmanager.task.TaskRepository;
 
 @WebMvcTest(UserController.class)
-@Import({SecurityConfig.class, JwtConfig.class, GlobalExceptionHandler.class})
+@Import({UserService.class, SecurityConfig.class, JwtConfig.class, GlobalExceptionHandler.class})
 class UserControllerTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean UserRepository userRepository;
+    @MockitoBean TaskRepository taskRepository;
+    @MockitoBean ScheduleRepository scheduleRepository;
 
     @Test
     void meReturnsCurrentUser() throws Exception {

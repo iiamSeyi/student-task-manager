@@ -456,3 +456,81 @@ a:hover {
   font-size: 13px;
   margin: 6px 0 0;
 }
+
+.sidebarLogout {
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid #64748b;
+  background: transparent;
+  color: #ffffff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.sidebarLogout:hover {
+  background: rgba(148, 163, 184, 0.26);
+}
+
+.buttonRow {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.settingsPage {
+  max-width: 640px;
+  width: 100%;
+  display: grid;
+  gap: 16px;
+}
+
+.settingsSection .fieldLabel {
+  display: block;
+}
+
+.settingsSection .pageSubtitle {
+  margin: 6px 0 12px;
+}
+
+.settingsSection form > .btnPrimary {
+  margin-top: 12px;
+}
+
+.settingsEmail {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--textMuted);
+}
+
+.courseList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.courseList li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--borderSoft);
+  overflow-wrap: anywhere;
+}
+
+.doneLine {
+  color: var(--success);
+  font-size: 13px;
+  margin: 6px 0 0;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

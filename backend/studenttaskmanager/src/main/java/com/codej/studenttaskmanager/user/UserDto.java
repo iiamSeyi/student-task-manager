@@ -1,8 +1,11 @@
 package com.codej.studenttaskmanager.user;
 
-public record UserDto(String id, String name, String email) {
+import java.util.List;
+
+public record UserDto(String id, String name, String email, List<String> courses) {
 
     public static UserDto from(User user) {
-        return new UserDto(user.getId(), user.getName(), user.getEmail());
+        List<String> courses = user.getCourses() == null ? List.of() : List.copyOf(user.getCourses());
+        return new UserDto(user.getId(), user.getName(), user.getEmail(), courses);
     }
 }

@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -33,7 +34,7 @@ class AuthControllerTest {
     @Test
     void registerReturns201WithTokenAndUser() throws Exception {
         when(authService.register(any())).thenReturn(
-                new AuthResponse("tok", new UserDto("u1", "Ada", "a@b.com")));
+                new AuthResponse("tok", new UserDto("u1", "Ada", "a@b.com", List.of())));
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(VALID))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.token").value("tok"))

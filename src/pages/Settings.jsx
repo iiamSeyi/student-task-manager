@@ -1,115 +1,205 @@
 import { useState } from "react";
 import Sidebar from "../components/Sidebar";
+import api from "../services/api";
+import { useAuth } from "../context/AuthContext";
+import { addCourse, MAX_COURSE_LENGTH } from "../utils/courses";
 
-export default function ImportPage() {
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [mappedItems, setMappedItems] = useState([
-    {
-      id: 1,
-      title: "Topic 3 quiz",
-      detectedDate: "Fri at 11 am",
-      course: ""
+function errorText(err, fallback) {
+  const field = Object.values(err.body?.fields ?? {})[0];
+  if (err.body?.error === "invalid_password") return err.message;
+  return field ? `That value ${field}.` : fallback;
+}
+
+// Shared saving state and result message for each settings section.
+function useAction() {
+  const [state, setState] = useState({ busy: false, error: "", done: "" });
+  const run = async (action, done, fallback) => {
+    setState({ busy: true, error: "", done: "" });
+    try {
+      await action();
+      setState({ busy: false, error: "", done });
+      return true;
+    } catch (err) {
+      setState({ busy: false, error: errorText(err, fallback), done: "" });
+      return false;
     }
-  ]);
+  };
+  const fail = (error) => setState({ busy: false, error, done: "" });
+  return { ...state, run, fail };
+}
 
-  const handleFileChange = (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setSelectedFile(file);
-    // Future: Parse file and extract tasks
+function Result({ error, done }) {
+  if (error) return <p className="errorLine" role="alert">{error}</p>;
+  return <p className="doneLine" role="status">{done}</p>;
+}
+
+function ProfileSection() {
+  const { user, updateUser } = useAuth();
+  const [name, setName] = useState(user?.name ?? "");
+  const action = useAction();
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!name.trim()) return action.fail("Enter your name.");
+    action.run(async () => updateUser(await api.updateName(name)), "Name saved.", "Could not save your name. Try again.");
   };
 
-  const handleCourseChange = (itemId, course) => {
-    setMappedItems(items =>
-      items.map(item =>
-        item.id === itemId ? { ...item, course } : item
-      )
-    );
+  return (
+    <section className="card settingsSection">
+      <h2 className="sectionTitle">Profile</h2>
+      <form onSubmit={handleSubmit}>
+        <label className="fieldLabel">
+          Name
+          <input className="inputField" value={name} maxLength={100} autoComplete="name" onChange={(e) => setName(e.target.value)} />
+        </label>
+        <p className="settingsEmail">Signed in as {user?.email}</p>
+        <Result {...action} />
+        <button className="btnPrimary" disabled={action.busy}>Save name</button>
+      </form>
+    </section>
+  );
+}
+
+function CoursesSection() {
+  const { user, saveCourses } = useAuth();
+  const [name, setName] = useState("");
+  const action = useAction();
+  const courses = user?.courses ?? [];
+
+  const handleAdd = async (e) => {
+    e.preventDefault();
+    const result = addCourse(courses, name);
+    if (result.error) return action.fail(result.error);
+    const saved = await action.run(() => saveCourses(result.courses), `${name.trim()} added.`, "Could not add the course. Try again.");
+    if (saved) setName("");
   };
 
-  const handleAddTasks = () => {
-    // Future: Send mapped items to backend
-    alert('Import functionality will be connected to backend');
+  const handleRemove = (course) =>
+    action.run(() => saveCourses(courses.filter((c) => c !== course)), `${course} removed.`, "Could not remove the course. Try again.");
+
+  return (
+    <section className="card settingsSection">
+      <h2 className="sectionTitle">Courses</h2>
+      <p className="pageSubtitle">
+        Pick from these when you create a task. Removing one leaves its existing tasks unchanged.
+      </p>
+      {courses.length === 0 ? (
+        <p className="sectionHint">No courses yet. Add your first one below.</p>
+      ) : (
+        <ul className="courseList">
+          {courses.map((course) => (
+            <li key={course}>
+              <span>{course}</span>
+              <button className="btnGhost" onClick={() => handleRemove(course)} disabled={action.busy} aria-label={`Remove ${course}`}>
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form onSubmit={handleAdd}>
+        <label className="fieldLabel">
+          Course name
+          <input className="inputField" value={name} maxLength={MAX_COURSE_LENGTH} placeholder="BIOL 101" onChange={(e) => setName(e.target.value)} />
+        </label>
+        <Result {...action} />
+        <button className="btnPrimary" disabled={action.busy}>Add course</button>
+      </form>
+    </section>
+  );
+}
+
+const EMPTY_PASSWORDS = { current: "", next: "", confirm: "" };
+
+function PasswordSection() {
+  const [form, setForm] = useState(EMPTY_PASSWORDS);
+  const action = useAction();
+  const set = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (form.next.length < 8) return action.fail("Use at least 8 characters for the new password.");
+    if (form.next !== form.confirm) return action.fail("The new passwords do not match.");
+    const saved = await action.run(() => api.changePassword(form.current, form.next), "Password changed.", "Could not change your password. Try again.");
+    if (saved) setForm(EMPTY_PASSWORDS);
   };
 
+  return (
+    <section className="card settingsSection">
+      <h2 className="sectionTitle">Password</h2>
+      <form onSubmit={handleSubmit}>
+        <label className="fieldLabel">
+          Current password
+          <input className="inputField" type="password" name="current" required autoComplete="current-password" value={form.current} onChange={set} />
+        </label>
+        <label className="fieldLabel">
+          New password
+          <input className="inputField" type="password" name="next" required autoComplete="new-password" value={form.next} onChange={set} />
+        </label>
+        <label className="fieldLabel">
+          Confirm new password
+          <input className="inputField" type="password" name="confirm" required autoComplete="new-password" value={form.confirm} onChange={set} />
+        </label>
+        <Result {...action} />
+        <button className="btnPrimary" disabled={action.busy}>Change password</button>
+      </form>
+    </section>
+  );
+}
+
+function DeleteSection() {
+  const { logout } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const action = useAction();
+
+  const handleDelete = async (e) => {
+    e.preventDefault();
+    const deleted = await action.run(() => api.deleteAccount(password), "", "Could not delete your account. Try again.");
+    if (deleted) logout();
+  };
+
+  return (
+    <section className="card settingsSection">
+      <h2 className="sectionTitle">Delete account</h2>
+      <p className="pageSubtitle">
+        Permanently deletes your account, tasks, courses and study schedule. This can't be undone.
+      </p>
+      {!open ? (
+        <button className="btnGhost" onClick={() => setOpen(true)}>Delete account…</button>
+      ) : (
+        <form onSubmit={handleDelete}>
+          <label className="fieldLabel">
+            Enter your password to confirm
+            <input className="inputField" type="password" required autoFocus autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </label>
+          <Result {...action} />
+          <div className="buttonRow">
+            <button className="btnDanger" disabled={action.busy}>Delete account</button>
+            <button type="button" className="btnGhost" onClick={() => { setOpen(false); setPassword(""); }}>Cancel</button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
+export default function Settings() {
   return (
     <div className="appRoot">
       <Sidebar />
       <div className="mainContent">
         <header className="topNav">
           <div>
-            <div className="topNavTitle">Import</div>
-            <div className="topNavSubtitle">
-              Upload syllabus or calendar
-            </div>
+            <h1 className="topNavTitle">Settings</h1>
+            <div className="topNavSubtitle">Your profile, courses and password</div>
           </div>
         </header>
-
-        <main className="pageInner">
-          <div className="card">
-            <h2 className="pageTitle">Import syllabus or calendar</h2>
-            <p className="pageSubtitle">
-              Bring course dates and deadlines into your task list
-            </p>
-
-            <label className="fieldLabel">
-              Upload syllabus file
-              <input
-                className="inputField"
-                type="file"
-                accept=".pdf,.png,.jpg,.jpeg,.csv,.ics"
-                onChange={handleFileChange}
-              />
-            </label>
-
-            {selectedFile && (
-              <p className="sectionHint" style={{ marginTop: 8 }}>
-                Selected: {selectedFile.name}
-              </p>
-            )}
-
-            <p className="sectionHint">
-              Supported formats include PDF, image, calendar file, and simple
-              CSV. When the backend is ready, the system will parse dates and
-              suggest tasks
-            </p>
-
-            <div className="sectionTitleRow">
-              <h3 className="sectionTitle">Example unmapped items</h3>
-              <span className="sectionHint">
-                Manual mapping for items the system cannot match
-              </span>
-            </div>
-
-            {mappedItems.map(item => (
-              <div key={item.id} className="card" style={{ padding: 14, marginBottom: 12 }}>
-                <div style={{ marginBottom: 10 }}>
-                  <div style={{ fontSize: 14, fontWeight: 500 }}>
-                    {item.title}
-                  </div>
-                  <div className="sectionHint">Date detected: {item.detectedDate}</div>
-                  <label className="fieldLabel">
-                    Course
-                    <select 
-                      className="selectField" 
-                      value={item.course}
-                      onChange={(e) => handleCourseChange(item.id, e.target.value)}
-                    >
-                      <option value="">Choose course</option>
-                      <option value="COSC 412">COSC 412</option>
-                      <option value="MATH 263">MATH 263</option>
-                    </select>
-                  </label>
-                </div>
-              </div>
-            ))}
-
-            <div style={{ marginTop: 18 }}>
-              <button className="btnPrimary" onClick={handleAddTasks}>
-                Add tasks from import
-              </button>
-            </div>
-          </div>
+        <main className="pageInner settingsPage">
+          <ProfileSection />
+          <CoursesSection />
+          <PasswordSection />
+          <DeleteSection />
         </main>
       </div>
     </div>
