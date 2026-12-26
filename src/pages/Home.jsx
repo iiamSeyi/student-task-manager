@@ -16,14 +16,18 @@ export default function Home() {
 
   return (
     <div className="home">
-      <header className="homeNav">
-        <Link to="/" className="homeBrand">
-          <span className="sidebarLogoMark" aria-hidden="true">ST</span>
-          Student Tasks
-        </Link>
-        <nav>
-          {token ? <Link to="/dashboard">Dashboard</Link> : <Link to="/login">Log in</Link>}
-        </nav>
+      <header className="homeBar">
+        <div className="homeNav">
+          <Link to="/" className="homeBrand">
+            <span className="sidebarLogoMark" aria-hidden="true">ST</span>
+            Student Tasks
+          </Link>
+          <nav>
+            <Link to={token ? "/dashboard" : "/login"} className="homeBarLink">
+              {token ? "Dashboard" : "Log in"}
+            </Link>
+          </nav>
+        </div>
       </header>
 
       <main>

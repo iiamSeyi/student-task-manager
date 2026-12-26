@@ -21,11 +21,33 @@
   padding-inline: 24px;
 }
 
+/* Same surface and button as the app's sidebar, so logging in feels like one product. */
+.homeBar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--ink);
+}
+
+.homeBarLink {
+  display: inline-block;
+  padding: 9px 18px;
+  border: 1px solid #64748b;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 14px;
+}
+
+.homeBarLink:hover {
+  background: rgba(148, 163, 184, 0.26);
+  text-decoration: none;
+}
+
 .homeNav {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-block: 20px;
+  padding-block: 12px;
 }
 
 .homeBrand {
@@ -34,11 +56,11 @@
   gap: 10px;
   font-size: 18px;
   font-weight: 650;
-  color: var(--ink);
+  color: #fff;
 }
 
-.homeBrand .sidebarLogoMark {
-  color: #fff;
+.homeBrand:hover {
+  text-decoration: none;
 }
 
 .homeHero {
@@ -200,6 +222,10 @@
 .demo :focus-visible {
   outline: 3px solid #4c6fff;
   outline-offset: 3px;
+}
+
+.homeBar a:focus-visible {
+  outline-color: var(--marker);
 }
 
 @media (max-width: 860px) {
