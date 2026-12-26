@@ -12,7 +12,7 @@ This repository started as a **COSC412** class project (Sprint 2) and now contai
 > - JWT authentication with per-user data isolation
 > - deterministic deadline/priority scoring, re-ranked by the Claude API with schema-validated output and automatic fallback
 > - AI-generated weekly study schedules with strict validation and a greedy fallback scheduler
-> - 173 backend tests (JUnit/Mockito) and 26 frontend tests (Vitest)
+> - 182 backend tests (JUnit/Mockito) and 26 frontend tests (Vitest)
 > - an opt-in morning email of due tasks, confirmed by link and triggered by a scheduled GitHub Actions workflow
 >
 > Team credits above refer to the original project.
@@ -111,7 +111,7 @@ If AI mode shows "rules" unexpectedly, check the backend log for a `WARN` line (
 npm test
 ```
 
-Currently 173 backend tests and 26 frontend tests. No test calls the real Anthropic API, sends email or needs a running MongoDB. (The backend test log may print MongoDB "connection refused" monitor noise from the Spring test contexts; it is harmless.)
+Currently 182 backend tests and 26 frontend tests. No test calls the real Anthropic API, sends email or needs a running MongoDB. (The backend test log may print MongoDB "connection refused" monitor noise from the Spring test contexts; it is harmless.)
 
 ## API
 
@@ -121,6 +121,8 @@ Base URL `http://localhost:8080/api`. Everything marked "yes" under Auth require
 |---|---|---|---|
 | POST | `/auth/register` | no | Create an account (`name`, `email`, `password` of 8+ characters); returns `201` with `{token, user}`, `409` for a duplicate email. |
 | POST | `/auth/login` | no | Log in with `email` and `password`; returns `{token, user}`, `401` on bad credentials. |
+| POST | `/auth/forgot-password` | no | Email a reset link. Answers `204` whether or not `email` has an account (`429` after 3 a day per address, `503` if email is not set up). |
+| POST | `/auth/reset-password` | no | Set `newPassword` with the emailed `token`, which works once and for one hour (`400 invalid_link` otherwise). |
 | GET | `/users/me` | yes | The current user's profile and saved courses. |
 | PUT | `/users/me` | yes | Change the display name. |
 | PUT | `/users/me/courses` | yes | Replace the saved course list (up to 30 names of 50 characters). |

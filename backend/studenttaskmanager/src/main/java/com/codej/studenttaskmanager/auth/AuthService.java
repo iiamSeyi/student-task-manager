@@ -52,7 +52,7 @@ public class AuthService {
         return new AuthResponse(jwtService.issue(user), UserDto.from(user));
     }
 
-    private static String normalize(String email) {
+    static String normalize(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 }

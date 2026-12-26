@@ -19,6 +19,8 @@ public class EmailLimiter {
 
     static final int CONFIRMATIONS_PER_USER = 3;
     static final int CONFIRMATIONS_TOTAL = 50;
+    static final int RESETS_PER_ADDRESS = 3;
+    static final int RESETS_TOTAL = 50;
 
     private static final Logger log = LoggerFactory.getLogger(EmailLimiter.class);
 
@@ -37,6 +39,15 @@ public class EmailLimiter {
         return allow("confirm:user:" + userId, CONFIRMATIONS_PER_USER)
                 && allow("confirm:total", CONFIRMATIONS_TOTAL)
                 && allowEmail();
+    }
+
+    /** Takes a fingerprint rather than the address, so addresses are not stored in the counter. */
+    public boolean allowResetRequest(String addressFingerprint) {
+        return allow("reset:address:" + addressFingerprint, RESETS_PER_ADDRESS);
+    }
+
+    public boolean allowResetEmail() {
+        return allow("reset:total", RESETS_TOTAL) && allowEmail();
     }
 
     public boolean allowEmail() {

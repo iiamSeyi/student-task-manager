@@ -9,6 +9,8 @@ import CreateTask from "./pages/CreateTask";
 import EditTask from "./pages/EditTask";
 import Settings from "./pages/Settings";
 import EmailLink from "./pages/EmailLink";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 
 function App() {
   return (
@@ -18,6 +20,8 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/email" element={<EmailLink />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route
           path="/dashboard"
           element={

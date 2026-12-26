@@ -47,6 +47,9 @@ const api = {
   register: (userData) => request("/auth/register", { method: "POST", body: userData, auth: false }),
   login: (email, password) =>
     request("/auth/login", { method: "POST", body: { email, password }, auth: false }),
+  forgotPassword: (email) => request("/auth/forgot-password", { method: "POST", body: { email }, auth: false }),
+  resetPassword: (token, newPassword) =>
+    request("/auth/reset-password", { method: "POST", body: { token, newPassword }, auth: false }),
   getMe: () => request("/users/me"),
 
   // Account

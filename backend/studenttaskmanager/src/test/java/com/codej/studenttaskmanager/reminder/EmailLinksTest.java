@@ -50,4 +50,11 @@ class EmailLinksTest {
             assertThat(links.read(bad)).as(bad).isEmpty();
         }
     }
+
+    /** Emails already sent hold links in this exact format, so changing it would break them. */
+    @Test
+    void linksInOldEmailsKeepWorking() {
+        assertThat(at(NOW, SECRET).read("VU5TVUJTQ1JJQkU6MTgyOTgyMjQwMDp1MQ"
+                + ".EgZeQ18M2uSGhjdI4GoZCGn4wf5OcwcTEBRN8udxb4A")).contains(new Link(Action.UNSUBSCRIBE, "u1"));
+    }
 }

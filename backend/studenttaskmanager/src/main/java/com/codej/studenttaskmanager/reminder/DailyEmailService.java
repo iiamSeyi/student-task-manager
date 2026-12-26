@@ -70,7 +70,10 @@ public class DailyEmailService {
 
     public Action useLink(String token) {
         Link link = links.read(token).orElseThrow(DailyEmailService::invalidLink);
-        User user = users.findById(link.userId()).orElseThrow(DailyEmailService::invalidLink);
+        if (link.action() != Action.CONFIRM && link.action() != Action.UNSUBSCRIBE) {
+            throw invalidLink();
+        }
+        User user = users.findById(link.subject()).orElseThrow(DailyEmailService::invalidLink);
         user.setDailyEmail(link.action() == Action.CONFIRM);
         users.save(user);
         return link.action();

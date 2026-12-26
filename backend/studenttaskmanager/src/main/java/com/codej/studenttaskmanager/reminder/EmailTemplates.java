@@ -39,6 +39,17 @@ public class EmailTemplates {
                         + " email and nothing else will be sent.\n");
     }
 
+    public EmailContent passwordReset(String subject) {
+        String url = appUrl + "/reset-password?token=" + links.create(Action.RESET_PASSWORD, subject);
+        String note = "The link works once, for one hour. If this wasn't you, ignore this email and your"
+                + " password stays the same.";
+        return new EmailContent("Reset your Student Tasks password",
+                page("<p>Someone, hopefully you, asked to reset the password for this Student Tasks account.</p>"
+                        + "<p><a href=\"" + url + "\">Choose a new password</a></p><p>" + note + "</p>"),
+                "Someone, hopefully you, asked to reset the password for this Student Tasks account.\n\n"
+                        + "Choose a new password: " + url + "\n\n" + note + "\n");
+    }
+
     public EmailContent digest(String userId, Digest digest) {
         StringBuilder html = new StringBuilder();
         StringBuilder text = new StringBuilder();

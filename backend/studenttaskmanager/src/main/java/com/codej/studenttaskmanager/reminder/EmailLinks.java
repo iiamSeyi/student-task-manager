@@ -25,7 +25,8 @@ public class EmailLinks {
 
     public enum Action {
         CONFIRM(Duration.ofHours(24)),
-        UNSUBSCRIBE(Duration.ofDays(365));
+        UNSUBSCRIBE(Duration.ofDays(365)),
+        RESET_PASSWORD(Duration.ofHours(1));
 
         private final Duration validity;
 
@@ -34,7 +35,7 @@ public class EmailLinks {
         }
     }
 
-    public record Link(Action action, String userId) {
+    public record Link(Action action, String subject) {
     }
 
     private static final Base64.Encoder ENCODER = Base64.getUrlEncoder().withoutPadding();
@@ -47,11 +48,11 @@ public class EmailLinks {
         this.clock = clock;
     }
 
-    public String create(Action action, String userId) {
+    public String create(Action action, String subject) {
         long expires = Instant.now(clock).plus(action.validity).getEpochSecond();
         String payload = ENCODER.encodeToString(
-                (action + ":" + expires + ":" + userId).getBytes(StandardCharsets.UTF_8));
-        return payload + "." + ENCODER.encodeToString(sign(payload));
+                (action + ":" + expires + ":" + subject).getBytes(StandardCharsets.UTF_8));
+        return payload + "." + ENCODER.encodeToString(sign("email-link:v1:", payload));
     }
 
     /** Empty if the token is malformed, altered or expired. */
@@ -61,7 +62,7 @@ public class EmailLinks {
             return Optional.empty();
         }
         try {
-            if (!MessageDigest.isEqual(sign(parts[0]), Base64.getUrlDecoder().decode(parts[1]))) {
+            if (!MessageDigest.isEqual(sign("email-link:v1:", parts[0]), Base64.getUrlDecoder().decode(parts[1]))) {
                 return Optional.empty();
             }
             String[] fields = new String(Base64.getUrlDecoder().decode(parts[0]), StandardCharsets.UTF_8)
@@ -75,11 +76,16 @@ public class EmailLinks {
         }
     }
 
-    private byte[] sign(String payload) {
+    /** A short keyed hash that reveals nothing about the value. */
+    public String fingerprint(String value) {
+        return ENCODER.encodeToString(sign("email-fingerprint:v1:", value)).substring(0, 22);
+    }
+
+    private byte[] sign(String purpose, String text) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(key);
-            return mac.doFinal(("email-link:v1:" + payload).getBytes(StandardCharsets.UTF_8));
+            return mac.doFinal((purpose + text).getBytes(StandardCharsets.UTF_8));
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException(e);
         }

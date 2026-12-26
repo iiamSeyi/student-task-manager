@@ -157,6 +157,7 @@ class DailyEmailEndpointsTest {
     void badLinksAndLinksForDeletedAccountsAreRejected() throws Exception {
         useLink("nope").andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("invalid_link"));
         useLink(links.create(Action.CONFIRM, "gone")).andExpect(status().isBadRequest());
+        useLink(links.create(Action.RESET_PASSWORD, "u1")).andExpect(status().isBadRequest());
         useLink("").andExpect(status().isBadRequest());
         verify(users, never()).save(any());
     }
