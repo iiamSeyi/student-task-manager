@@ -43,7 +43,7 @@ export default function CreateTask() {
         isShared: false
       });
       navigate('/dashboard');
-    } catch (err) {
+    } catch {
       setError('Failed to create task. Please try again.');
     } finally {
       setLoading(false);
